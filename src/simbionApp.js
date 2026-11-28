@@ -1320,15 +1320,16 @@ function startSimbionApp() {
     // CMS Data and Secrets
     const SECRET_KEYWORD = "fundamental"; 
     const ADMIN_PASSWORD = "simbiosismutualisme"; 
-    const CMS_DATA_VERSION = "2026_hanin_cinta_ini_membunuhku_v2_fixed";
+    const CMS_DATA_VERSION = "2026_jenaka_mahila_memendam_suka_v1";
 
     const defaultCMS = {
         recentRelease: {
-            title: "HANIN DHIYA — CINTA INI MEMBUNUHKU",
-            videoId: "8n-nAfpFQvc",
-            link: "https://www.youtube.com/watch?v=8n-nAfpFQvc&list=RD8n-nAfpFQvc&start_radio=1"
+            title: "JENAKA MAHILA — MEMENDAM SUKA",
+            videoId: "6B3cjWqk28g",
+            link: "https://youtu.be/6B3cjWqk28g?si=Hc_dCZDAFxQdC7AU"
         },
         works: [
+            { title: "MEMENDAM SUKA", artist: "JENAKA MAHILA", year: "2026", videoId: "6B3cjWqk28g", row: 1 },
             { title: "BELUM SELESAI", artist: "DIFKI KHALIF", year: "2026", videoId: "Zwc_1gSKLzM", row: 1 },
             { title: "ANTARA", artist: "STEREOWALL", year: "2026", videoId: "7KA1LaIy804", row: 1 },
             { title: "SEANDAINYA", artist: "DIFKI KHALIF & PRINSA MANDAGIE", year: "2026", videoId: "7UJ1DoYP-Qw", row: 1 },
@@ -1439,13 +1440,13 @@ function startSimbionApp() {
                                 <div class="absolute inset-[9.5px] rounded-full border border-white/[0.06] pointer-events-none"></div>
                                 <div class="absolute inset-0 rounded-full bg-[conic-gradient(from_0deg,transparent_0_30deg,rgba(222,222,222,0.16)_45deg,transparent_60_210deg,rgba(222,222,222,0.16)_225deg,transparent_240deg)] pointer-events-none"></div>
                                 <div class="relative w-3.5 h-3.5 md:w-4 md:h-4 rounded-full bg-simbionBlue overflow-hidden flex items-center justify-center border border-white/40 z-20">
-                                    <img src="https://img.youtube.com/vi/${rr.videoId}/maxresdefault.jpg" alt="" class="w-full h-full object-cover">
+                                    <img src="https://img.youtube.com/vi/${rr.videoId}/maxresdefault.jpg" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='https://img.youtube.com/vi/${rr.videoId}/hqdefault.jpg';}" alt="" class="w-full h-full object-cover">
                                     <div class="absolute w-1 h-1 bg-darkBg rounded-full border border-white/80 z-30"></div>
                                 </div>
                             </div>
                         </div>
                         <div class="relative z-20 w-9 h-9 md:w-11 md:h-11 rounded-[3px] bg-darkBg overflow-hidden border border-white/20 transition-all duration-300 group-hover:scale-105 group-hover:border-white/40">
-                            <img src="https://img.youtube.com/vi/${rr.videoId}/maxresdefault.jpg" alt="${rr.title}" class="w-full h-full object-cover block">
+                            <img src="https://img.youtube.com/vi/${rr.videoId}/maxresdefault.jpg" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='https://img.youtube.com/vi/${rr.videoId}/hqdefault.jpg';}" alt="${rr.title}" class="w-full h-full object-cover block">
                             <div class="absolute inset-0 pointer-events-none"></div>
                             <div class="absolute top-0 right-0 bottom-0 w-1.5 pointer-events-none"></div>
                             <div class="absolute top-0 left-0 bottom-0 w-[2px] bg-white/25 pointer-events-none"></div>
@@ -1490,7 +1491,7 @@ function startSimbionApp() {
             gridHtml += `
                 <div class="gallery-item cms-gallery-item" data-title="${item.title.toUpperCase()}" data-card-num="${idx + 1}">
                     <div class="gallery-item-inner block relative w-full h-full overflow-hidden rounded-sm group cursor-pointer bg-darkBg video-trigger border border-white/10 hover:border-simbionBlue/60 active:scale-95 transition-colors duration-150" data-video-id="${item.videoId}">
-                        <img src="https://img.youtube.com/vi/${item.videoId}/maxresdefault.jpg" alt="${item.title}" class="w-full h-full object-cover opacity-85 group-hover:opacity-100 transition-opacity duration-200 ease-out">
+                        <img src="https://img.youtube.com/vi/${item.videoId}/maxresdefault.jpg" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='https://img.youtube.com/vi/${item.videoId}/hqdefault.jpg';}" alt="${item.title}" class="w-full h-full object-cover opacity-85 group-hover:opacity-100 transition-opacity duration-200 ease-out">
                     </div>
                 </div>
             `;
