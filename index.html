@@ -71,7 +71,12 @@
         html.lenis, html.lenis.lenis-smooth { height: auto; }
         .lenis.lenis-smooth { scroll-behavior: auto !important; }
         .lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
-        .lenis.lenis-smooth iframe { pointer-events: none; }
+        .lenis.lenis-scrolling iframe { pointer-events: none; }
+        #video-modal, #video-modal .modal-inner, #video-modal iframe, #modal-iframe { pointer-events: auto !important; }
+        #video-modal.pointer-events-none, #video-modal.pointer-events-none * { pointer-events: none !important; }
+        #video-modal:not(.pointer-events-none), #video-modal:not(.pointer-events-none) * { cursor: auto !important; }
+        #video-modal:not(.pointer-events-none) button { cursor: pointer !important; }
+        body.video-modal-open .custom-cursor { opacity: 0 !important; pointer-events: none !important; }
         @media (pointer: coarse), (hover: none), (max-width: 1024px) {
             html, body {
                 -webkit-overflow-scrolling: touch;
@@ -309,6 +314,17 @@
             padding: 0 110vw 0 135vw;
             will-change: transform;
         }
+        .new-works-grid {
+            display: grid;
+            grid-template-rows: repeat(3, auto);
+            grid-auto-flow: column;
+            align-items: center;
+            gap: 4vw;
+            height: auto;
+            position: relative;
+            margin-right: 28vw;
+            flex-shrink: 0;
+        }
         .cinema-medias-grid {
             display: grid;
             grid-template-rows: repeat(3, auto);
@@ -344,6 +360,10 @@
             .film-track {
                 padding: 0 100vw 0 145vw;
             }
+            .new-works-grid {
+                gap: 6vw;
+                margin-right: 52vw;
+            }
             .cinema-medias-grid {
                 gap: 6vw;
             }
@@ -359,10 +379,19 @@
             left: calc(-14.5vw - 4vw) !important;
             top: calc(10vw + 4vw) !important;
         }
+        .gallery-item-jenaka {
+            position: absolute !important;
+            left: calc(-14.5vw - 6.5vw) !important;
+            top: -3.5vw !important;
+        }
         @media (max-width: 768px) {
             .gallery-item-hanin {
                 left: calc(-34vw - 6vw) !important;
                 top: calc(24vw + 6vw) !important;
+            }
+            .gallery-item-jenaka {
+                left: calc(-34vw - 8vw) !important;
+                top: -6vw !important;
             }
         }
         .text-mask-wrap, .about-mask {
@@ -955,7 +984,7 @@
         </div>
     </section>
     <div id="root"></div>
-    <script type="module" src="./src/simbionApp.js?v=5.0"></script>
+    <script type="module" src="./src/simbionApp.js?v=5.3"></script>
     <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

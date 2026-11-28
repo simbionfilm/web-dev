@@ -1478,17 +1478,47 @@ function startSimbionApp() {
         }
     }
 
+    const ORIGINAL_WORK_TITLES = new Set([
+        "BELUM SELESAI", "ANTARA", "SEANDAINYA", "BERI AKU KESEMPATAN", "TERJEBAK IMAJINASI",
+        "PUTUSIN AKU DONG", "GELANG", "JALAN TENGAH", "TIBA TIBA KAU", "KISAH KASIH DI JAKARTA",
+        "MERAYAKAN HARI INI", "MAK COMBLANG", "BERJALAN LAGI", "AKU BUTUH PERAWATAN",
+        "SELALU UNTUK SELAMANYA", "YOU'RE MINE", "SATU TUJU", "AMINLAH BERSAMAKU", "HINGGA TUA BERSAMA"
+    ]);
+
     function renderSelectedWorks() {
         const track = document.getElementById('film-track');
         if (!track) return;
         
-        // Use all works sorted by year exactly matching V1
-        const sortedWorks = [...cmsData.works].sort((a, b) => (parseInt(b.year) || 0) - (parseInt(a.year) || 0));
+        // Separate additional future works (leftmost clean area), Jenaka (above Hanin), and original 19 works (exact V1 layout)
+        const allSortedWorks = [...cmsData.works].sort((a, b) => (parseInt(b.year) || 0) - (parseInt(a.year) || 0));
+        const jenakaWork = allSortedWorks.find(item => (item.title || '').toUpperCase().trim() === 'MEMENDAM SUKA');
+        const newWorks = allSortedWorks.filter(item => {
+            const t = (item.title || '').toUpperCase().trim();
+            return !ORIGINAL_WORK_TITLES.has(t) && t !== 'MEMENDAM SUKA';
+        });
+        const legacyWorks = allSortedWorks.filter(item => ORIGINAL_WORK_TITLES.has((item.title || '').toUpperCase().trim()));
         
-        let gridHtml = '<div class="cinema-medias-grid" id="cinema-medias-grid">';
+        let gridHtml = '';
+
+        // 0. Any additional new works uploaded in the future stay cleanly on the far left
+        if (newWorks.length > 0) {
+            gridHtml += '<div class="new-works-grid" id="new-works-grid">';
+            newWorks.forEach((item, idx) => {
+                gridHtml += `
+                    <div class="gallery-item cms-gallery-item new-work-item" data-title="${item.title.toUpperCase()}" data-card-num="${idx + 1}">
+                        <div class="gallery-item-inner block relative w-full h-full overflow-hidden rounded-sm group cursor-pointer bg-darkBg video-trigger border border-white/10 hover:border-simbionBlue/60 active:scale-95 transition-colors duration-150" data-video-id="${item.videoId}">
+                            <img src="https://img.youtube.com/vi/${item.videoId}/maxresdefault.jpg" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='https://img.youtube.com/vi/${item.videoId}/hqdefault.jpg';}" alt="${item.title}" class="w-full h-full object-cover opacity-85 group-hover:opacity-100 transition-opacity duration-200 ease-out">
+                        </div>
+                    </div>
+                `;
+            });
+            gridHtml += '</div>';
+        }
+
+        gridHtml += '<div class="cinema-medias-grid" id="cinema-medias-grid">';
         
-        // 1. Render original works with fixed cardNum (1..19)
-        sortedWorks.forEach((item, idx) => {
+        // 1. Render original 19 works with exact fixed cardNum (1..19)
+        legacyWorks.forEach((item, idx) => {
             gridHtml += `
                 <div class="gallery-item cms-gallery-item" data-title="${item.title.toUpperCase()}" data-card-num="${idx + 1}">
                     <div class="gallery-item-inner block relative w-full h-full overflow-hidden rounded-sm group cursor-pointer bg-darkBg video-trigger border border-white/10 hover:border-simbionBlue/60 active:scale-95 transition-colors duration-150" data-video-id="${item.videoId}">
@@ -1506,6 +1536,17 @@ function startSimbionApp() {
                 </div>
             </div>
         `;
+
+        // 3. Jenaka Mahila — Memendam Suka (positioned cleanly right above Hanin Dhiya)
+        if (jenakaWork) {
+            gridHtml += `
+                <div class="gallery-item cms-gallery-item gallery-item-jenaka" data-title="${jenakaWork.title.toUpperCase()}" data-card-num="21">
+                    <div class="gallery-item-inner block relative w-full h-full overflow-hidden rounded-sm group cursor-pointer bg-darkBg video-trigger border border-white/10 hover:border-simbionBlue/60 active:scale-95 transition-colors duration-150" data-video-id="${jenakaWork.videoId}">
+                        <img src="https://img.youtube.com/vi/${jenakaWork.videoId}/maxresdefault.jpg" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='https://img.youtube.com/vi/${jenakaWork.videoId}/hqdefault.jpg';}" alt="${jenakaWork.title}" class="w-full h-full object-cover opacity-85 group-hover:opacity-100 transition-opacity duration-200 ease-out">
+                    </div>
+                </div>
+            `;
+        }
 
         gridHtml += '</div>';
 
@@ -1799,9 +1840,12 @@ function startSimbionApp() {
                 }
                 e.preventDefault();
                 const videoId = trigger.getAttribute('data-video-id');
-                if (modalIframe) modalIframe.src = `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0`;
+                if (typeof window.lenis !== 'undefined' && window.lenis) window.lenis.stop();
+                document.body.classList.add('video-modal-open');
+                if (modalIframe) modalIframe.src = `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0&playsinline=1&enablejsapi=1`;
                 if (videoModal) {
                     videoModal.classList.remove('opacity-0', 'pointer-events-none');
+                    videoModal.classList.add('pointer-events-auto');
                     const inner = videoModal.querySelector('.modal-inner');
                     if(inner) setTimeout(() => inner.classList.remove('scale-95'), 10);
                 }
@@ -1811,15 +1855,18 @@ function startSimbionApp() {
     }
 
     function closeVideoModal() {
+        document.body.classList.remove('video-modal-open');
         if (videoModal) {
             const inner = videoModal.querySelector('.modal-inner');
             if(inner) inner.classList.add('scale-95');
             setTimeout(() => {
                 videoModal.classList.add('opacity-0', 'pointer-events-none');
+                videoModal.classList.remove('pointer-events-auto');
                 if (modalIframe) modalIframe.src = '';
             }, 300);
         }
         document.body.style.overflow = '';
+        if (typeof window.lenis !== 'undefined' && window.lenis) window.lenis.start();
     }
 
     if (closeModalBtn) closeModalBtn.addEventListener('click', closeVideoModal);
@@ -3304,8 +3351,12 @@ function startSimbionApp() {
                 "HINGGA TUA BERSAMA":   { xPercent: 40,  yPercent: 0 }    // ke kanan
             };
 
-            // 1. Organic, lively initial jitter + title-based manual adjustments
+            // 1. Organic, lively initial jitter + title-based manual adjustments (keep new-work-item & gallery-item-jenaka clean & non-overlapping)
             allGalleryCards.forEach((card, idx) => {
+                if (card.classList.contains('new-work-item') || card.classList.contains('gallery-item-jenaka')) {
+                    gsap.set(card, { x: 0, y: 0, xPercent: 0, yPercent: 0 });
+                    return;
+                }
                 const cardNum = parseInt(card.getAttribute('data-card-num')) || (idx + 1);
                 const title = (card.getAttribute('data-title') || '').toUpperCase().trim();
                 const manual = titleOffsets[title] || { xPercent: 0, yPercent: 0 };
@@ -3352,7 +3403,11 @@ function startSimbionApp() {
                 
                 // Deterministic vertical expansion: top rows scatter UP (-), bottom rows scatter DOWN (+)
                 let rowDirection = -1; // row 1 scatters up
-                if (rowModulo === 1) {
+                if (card.classList.contains('gallery-item-jenaka')) {
+                    rowDirection = -1; // Jenaka always stays above Hanin (enters/exits from top)
+                } else if (card.classList.contains('gallery-item-hanin')) {
+                    rowDirection = 0.85; // Hanin always stays below Jenaka (enters/exits from bottom)
+                } else if (rowModulo === 1) {
                     rowDirection = getPseudoRandom(cardNum, 9.1) > 0 ? 0.7 : -0.7; // row 2 alternates
                 } else if (rowModulo === 2) {
                     rowDirection = 1; // row 3 scatters down
@@ -3436,9 +3491,11 @@ function startSimbionApp() {
                 end: isSmallScreen ? "top+=90" : "top+=150",
                 scrub: true,
                 onUpdate: (self) => {
-                    const titleWrap = document.querySelector("#selected-work .absolute.top-20");
-                    if (titleWrap) {
-                        titleWrap.style.pointerEvents = self.progress > 0.05 ? "none" : "auto";
+                    const selectedTitle = document.getElementById("selected-title");
+                    if (selectedTitle) {
+                        selectedTitle.querySelectorAll('.velocity-line').forEach(line => {
+                            line.style.pointerEvents = self.progress > 0.05 ? "none" : "auto";
+                        });
                     }
                 }
             }
