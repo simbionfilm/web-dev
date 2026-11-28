@@ -115,6 +115,7 @@ function startSimbionApp() {
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
             navigator.serviceWorker.register('/sw.js').then((reg) => {
+                reg.update();
                 console.log('[Simbion Cache Engine] ServiceWorker active for zero-latency asset caching:', reg.scope);
             }).catch((err) => {
                 console.warn('[Simbion Cache Engine] ServiceWorker notice:', err);

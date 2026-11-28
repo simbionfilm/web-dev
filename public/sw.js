@@ -1,11 +1,8 @@
 // Simbion Film High-Performance Asset & 3D Frame Caching Service Worker (100% Free)
-const CACHE_NAME = 'simbion-cache-v3';
+const CACHE_NAME = 'simbion-cache-v4';
 
-// Static core assets to pre-cache immediately on install
+// Static external CDN assets to pre-cache immediately on install
 const PRECACHE_ASSETS = [
-    '/',
-    '/index.html',
-    '/src/simbionApp.js',
     'https://cdn.tailwindcss.com',
     'https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,1..1000&family=Google+Sans:ital,opsz,wght@0,17..18,400..700;1,17..18,400..700&display=swap'
 ];
@@ -37,8 +34,15 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
     const url = new URL(event.request.url);
 
-    // Skip non-GET requests and Firebase / API calls
-    if (event.request.method !== 'GET' || url.pathname.includes('firestore') || url.pathname.includes('firebase')) {
+    // Skip non-GET requests, Firebase, API calls, and Vite dev internals
+    if (
+        event.request.method !== 'GET' ||
+        url.pathname.includes('firestore') ||
+        url.pathname.includes('firebase') ||
+        url.pathname.startsWith('/api/') ||
+        url.pathname.startsWith('/@') ||
+        url.pathname.includes('node_modules')
+    ) {
         return;
     }
 
@@ -69,18 +73,18 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // 2. Stale-While-Revalidate for HTML, JS, CSS, CDN scripts
+    // 2. Network-First for HTML, JS, CSS so code & portfolio updates always appear immediately
     event.respondWith(
-        caches.open(CACHE_NAME).then((cache) => {
-            return cache.match(event.request).then((cachedResponse) => {
-                const fetchPromise = fetch(event.request).then((networkResponse) => {
-                    if (networkResponse && networkResponse.status === 200) {
-                        cache.put(event.request, networkResponse.clone());
-                    }
-                    return networkResponse;
-                }).catch(() => cachedResponse);
-                return cachedResponse || fetchPromise;
-            });
+        fetch(event.request).then((networkResponse) => {
+            if (networkResponse && networkResponse.status === 200) {
+                const responseToCache = networkResponse.clone();
+                caches.open(CACHE_NAME).then((cache) => {
+                    cache.put(event.request, responseToCache);
+                });
+            }
+            return networkResponse;
+        }).catch(() => {
+            return caches.open(CACHE_NAME).then((cache) => cache.match(event.request));
         })
     );
 });
