@@ -1384,51 +1384,57 @@ function startSimbionApp() {
         cmsData = defaultCMS;
     }
 
-    let isPastHero = false;
+    let headerSceneState = 'hero';
 
     function updateHeaderSceneState(scrollY) {
         const heroEl = document.getElementById('hero');
+        const workEl = document.getElementById('selected-work');
         const heroThreshold = heroEl ? (heroEl.offsetHeight * 0.45) : (window.innerHeight * 0.45);
         const currentY = typeof scrollY === 'number' ? scrollY : (window.pageYOffset || document.documentElement.scrollTop || 0);
-        const past = currentY > heroThreshold;
+        const inWorkOrBelow = workEl ? (workEl.getBoundingClientRect().top <= window.innerHeight * 0.5) : false;
 
-        if (past !== isPastHero) {
-            isPastHero = past;
+        const nextState = currentY <= heroThreshold ? 'hero' : (inWorkOrBelow ? 'work' : 'empty');
+
+        if (nextState !== headerSceneState) {
+            headerSceneState = nextState;
             const rwWidget = document.getElementById('recent-work-widget');
             const backBtn = document.getElementById('back-to-scene-btn');
-            
+
             if (rwWidget && backBtn && window.gsap) {
                 gsap.killTweensOf([rwWidget, backBtn]);
-                if (isPastHero) {
-                    gsap.to(rwWidget, {
+
+                const hideEl = (el) => {
+                    if (el.style.display === 'none') return;
+                    gsap.to(el, {
                         opacity: 0,
                         y: -10,
-                        duration: 0.3,
+                        duration: 0.25,
                         ease: "power2.inOut",
                         onComplete: () => {
-                            rwWidget.style.display = 'none';
-                            backBtn.style.display = 'flex';
-                            gsap.fromTo(backBtn, 
-                                { opacity: 0, y: 10 }, 
-                                { opacity: 1, y: 0, duration: 0.35, ease: "power2.out" }
-                            );
+                            el.style.display = 'none';
                         }
                     });
+                };
+
+                const showEl = (el, delay = 0) => {
+                    el.style.display = 'flex';
+                    gsap.fromTo(el,
+                        { opacity: 0, y: 10 },
+                        { opacity: 1, y: 0, duration: 0.35, delay, ease: "power2.out" }
+                    );
+                };
+
+                if (nextState === 'hero') {
+                    const backWasVisible = backBtn.style.display !== 'none';
+                    hideEl(backBtn);
+                    showEl(rwWidget, backWasVisible ? 0.18 : 0);
+                } else if (nextState === 'work') {
+                    const rwWasVisible = rwWidget.style.display !== 'none';
+                    hideEl(rwWidget);
+                    showEl(backBtn, rwWasVisible ? 0.18 : 0);
                 } else {
-                    gsap.to(backBtn, {
-                        opacity: 0,
-                        y: -10,
-                        duration: 0.3,
-                        ease: "power2.inOut",
-                        onComplete: () => {
-                            backBtn.style.display = 'none';
-                            rwWidget.style.display = 'flex';
-                            gsap.fromTo(rwWidget, 
-                                { opacity: 0, y: 10 }, 
-                                { opacity: 1, y: 0, duration: 0.35, ease: "power2.out" }
-                            );
-                        }
-                    });
+                    hideEl(rwWidget);
+                    hideEl(backBtn);
                 }
             }
         }
@@ -1438,9 +1444,9 @@ function startSimbionApp() {
         const container = document.getElementById('recent-release-container');
         if (!container) return;
         const rr = cmsData.recentRelease;
-        isPastHero = false;
+        headerSceneState = 'hero';
         container.innerHTML = `
-            <div id="top-nav-action-wrap" class="fixed top-6 right-6 z-[105] flex items-center justify-end pointer-events-auto select-none h-[17px] md:h-[23px]">
+            <div id="top-nav-action-wrap" class="fixed top-6 right-6 z-[105] flex flex-col items-end pointer-events-auto select-none">
                 <a id="recent-work-widget" href="${rr.link}" target="_blank" class="flex items-center gap-3 group cursor-pointer interactive-el transform will-change-transform origin-right" title="${rr.title}">
                     <div class="text-right hidden sm:block pointer-events-none leading-none">
                         <span class="text-[9px] md:text-[10px] tracking-[0.2em] font-bold text-lightText uppercase block mb-0.5">RECENT WORK</span>
@@ -1478,6 +1484,13 @@ function startSimbionApp() {
                     </span>
                 </button>
             </div>
+
+            <button id="play-hint" type="button" aria-label="Play mini game" title="Play game" class="fixed top-[78px] md:top-[84px] right-6 z-[105] group flex items-center gap-2 py-0.5 text-simbionBlue hover:scale-110 active:scale-95 transition-transform duration-300 cursor-pointer interactive-el select-none">
+                <span class="hidden sm:inline-block font-mono text-[9px] md:text-[10px] tracking-[0.2em] uppercase text-lightText/80 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">PLAY</span>
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 md:w-6 md:h-6 fill-simbionBlue animate-play-blink shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                    <polygon points="5 3 20 12 5 21 5 3"></polygon>
+                </svg>
+            </button>
         `;
 
         const backBtn = document.getElementById('back-to-scene-btn');
@@ -2101,7 +2114,7 @@ function startSimbionApp() {
     ScrollTrigger.config({ ignoreMobileResize: true });
 
     // Mini Game Logic
-    const playHint = document.getElementById('play-hint');
+    const getPlayHint = () => document.getElementById('play-hint');
     const gameOverlay = document.getElementById('game-overlay');
     const closeGameBtn = document.getElementById('close-game');
     const gameArea = document.getElementById('game-area');
@@ -2250,47 +2263,20 @@ function startSimbionApp() {
     }
 
     const isTouchMode = isTouchDevice || window.innerWidth < 1025;
-    const playHintDesktop = document.getElementById('play-hint-desktop');
-    const playHintTouch = document.getElementById('play-hint-touch');
     const startBtn = document.getElementById('start-btn');
     const restartBtn = document.getElementById('restart-btn');
     const playAgainBtn = document.getElementById('play-again-btn');
 
     if (isTouchMode) {
-        if (playHintDesktop) playHintDesktop.classList.add('hidden');
-        if (playHintTouch) {
-            playHintTouch.classList.remove('hidden');
-            playHintTouch.classList.add('inline-flex');
-        }
         if (startBtn) startBtn.innerText = '[ TAP TO START ]';
         if (restartBtn) restartBtn.innerText = '[ TAP TO TRY AGAIN ]';
         if (playAgainBtn) playAgainBtn.innerText = '[ TAP TO PLAY AGAIN ]';
     } else {
-        if (playHintDesktop) playHintDesktop.classList.remove('hidden');
-        if (playHintTouch) {
-            playHintTouch.classList.add('hidden');
-            playHintTouch.classList.remove('inline-flex');
-        }
         if (startBtn) startBtn.innerText = '[ CLICK OR PRESS SPACE TO START ]';
         if (restartBtn) restartBtn.innerText = '[ CLICK OR PRESS SPACE TO TRY AGAIN ]';
         if (playAgainBtn) playAgainBtn.innerText = '[ CLICK OR PRESS SPACE TO PLAY AGAIN ]';
     }
 
-    let hintInterval;
-    let hintTimeout;
-    
-    function triggerHint() {
-        if (isGameActive || !playHint) return;
-        playHint.classList.remove('opacity-0', '-translate-y-2');
-        clearTimeout(hintTimeout);
-        hintTimeout = setTimeout(() => {
-            playHint.classList.add('opacity-0', '-translate-y-2');
-        }, 3000);
-    }
-    
-    hintInterval = setInterval(triggerHint, 10000);
-    setTimeout(triggerHint, 3000);
-    
     const logoTrigger = document.querySelector('nav img[alt="SIMBION FILM"]');
     if (logoTrigger) {
         logoTrigger.parentElement.addEventListener('click', (e) => {
@@ -2301,15 +2287,18 @@ function startSimbionApp() {
         });
     }
 
-    if (playHint) {
-        playHint.addEventListener('click', () => {
+    document.addEventListener('click', (e) => {
+        const hintBtn = e.target && e.target.closest ? e.target.closest('#play-hint') : null;
+        if (hintBtn) {
+            e.preventDefault();
             openGame();
-        });
-    }
+        }
+    });
 
     function openGame() {
         isGameActive = true;
-        if(playHint) playHint.classList.add('opacity-0', '-translate-y-2');
+        const ph = getPlayHint();
+        if (ph) ph.classList.add('opacity-0', 'pointer-events-none');
         gameOverlay.classList.remove('hidden');
         gameOverlay.classList.add('flex');
         document.body.style.overflow = 'hidden';
@@ -2324,6 +2313,8 @@ function startSimbionApp() {
 
     function closeGame() {
         isGameActive = false;
+        const ph = getPlayHint();
+        if (ph) ph.classList.remove('opacity-0', 'pointer-events-none');
         gameOverlay.classList.add('hidden');
         gameOverlay.classList.remove('flex');
         document.body.style.overflow = '';
@@ -3313,6 +3304,28 @@ function startSimbionApp() {
                 });
             }, { rootMargin: "200px" });
             aboutTitleObserver.observe(document.getElementById('about') || aboutMotionTitleEl);
+        }
+
+        // Reliable muted loop playback for Soul handwriting motion video
+        const soulMotionTitleEl = document.getElementById('soul-motion-title');
+        if (soulMotionTitleEl && soulMotionTitleEl.tagName === 'VIDEO' && !window.__soulMotionTitleBound) {
+            window.__soulMotionTitleBound = true;
+            soulMotionTitleEl.muted = true;
+            const tryPlaySoulTitle = () => {
+                const p = soulMotionTitleEl.play();
+                if (p && typeof p.catch === 'function') p.catch(() => {});
+            };
+
+            const soulTitleObserver = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        tryPlaySoulTitle();
+                    } else {
+                        soulMotionTitleEl.pause();
+                    }
+                });
+            }, { rootMargin: "200px" });
+            soulTitleObserver.observe(document.getElementById('the-soul') || soulMotionTitleEl);
         }
 
         // Cinematic self-gliding fullpage transitions: Hero ⇄ Video ⇄ About ⇄ Selected Work
