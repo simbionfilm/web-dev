@@ -76,7 +76,10 @@
         #video-modal.pointer-events-none, #video-modal.pointer-events-none * { pointer-events: none !important; }
         #video-modal:not(.pointer-events-none), #video-modal:not(.pointer-events-none) * { cursor: auto !important; }
         #video-modal:not(.pointer-events-none) button { cursor: pointer !important; }
-        body.video-modal-open .custom-cursor { opacity: 0 !important; pointer-events: none !important; }
+        body.video-modal-open .custom-cursor,
+        body.bts-lightbox-open .custom-cursor { opacity: 0 !important; pointer-events: none !important; }
+        #bts-lightbox:not(.pointer-events-none), #bts-lightbox:not(.pointer-events-none) * { cursor: auto !important; }
+        #bts-lightbox:not(.pointer-events-none) button { cursor: pointer !important; }
         @media (pointer: coarse), (hover: none), (max-width: 1024px) {
             html, body {
                 -webkit-overflow-scrolling: touch;
@@ -544,6 +547,142 @@
         .bts-laminate-card:active {
             transform: scale(1.08) translateZ(10px) !important;
         }
+        /* Editorial Blue-Tape Pin-Up Wall for BTS */
+        #bts-pin-wall {
+            --jitter-scale: 0.42;
+        }
+        @media (min-width: 640px) {
+            #bts-pin-wall {
+                --jitter-scale: 0.72;
+            }
+        }
+        @media (min-width: 768px) {
+            #bts-pin-wall {
+                --jitter-scale: 1;
+            }
+        }
+        .bts-pin-row {
+            position: relative;
+        }
+        .bts-pin-row:hover,
+        .bts-pin-row:focus-within {
+            z-index: 50;
+        }
+        .bts-pin-card {
+            position: relative;
+            z-index: var(--pin-z, 1);
+            display: inline-flex;
+            align-items: flex-start;
+            justify-content: center;
+            margin-left: calc(var(--pin-ml, -4px) * var(--jitter-scale));
+            margin-right: calc(var(--pin-mr, -4px) * var(--jitter-scale));
+            padding: 0;
+            background: transparent;
+            border: 0;
+            transform: translate3d(
+                calc(var(--pin-x, 0px) * var(--jitter-scale)),
+                calc(var(--pin-y, 0px) * var(--jitter-scale)),
+                0
+            );
+            cursor: pointer;
+            pointer-events: auto;
+        }
+        .bts-pin-paper {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 4px 4px 6px 4px;
+            background: #f2f1ec;
+            border-radius: 1px;
+            box-shadow: 0 14px 32px -6px rgba(0, 0, 0, 0.82), 0 4px 10px rgba(0, 0, 0, 0.5);
+            transform-origin: calc(50% + var(--tape-x, 0px)) 0px;
+            transform: rotate(calc(var(--pin-rot, 0deg) + var(--swing-deg, 0deg)));
+            transition: transform 0.78s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.35s ease;
+            will-change: transform;
+        }
+        .bts-pin-card.is-pushed .bts-pin-paper {
+            transition: transform 0.44s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+        }
+        @media (min-width: 768px) {
+            .bts-pin-paper {
+                padding: 5px 5px 8px 5px;
+            }
+        }
+        .bts-pin-paper img {
+            display: block;
+            width: auto;
+            height: auto;
+            max-width: 108px;
+            max-height: 124px;
+            object-fit: cover;
+            filter: grayscale(100%) contrast(1.08) brightness(0.96);
+            transition: filter 0.3s ease;
+        }
+        @media (min-width: 640px) {
+            .bts-pin-paper img {
+                max-width: 132px;
+                max-height: 148px;
+            }
+        }
+        @media (min-width: 1024px) {
+            .bts-pin-paper img {
+                max-width: 148px;
+                max-height: 164px;
+            }
+        }
+        .bts-blue-tape {
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            width: var(--tape-w, 28px);
+            height: var(--tape-h, 13px);
+            transform: translateX(calc(-50% + var(--tape-x, 0px))) rotate(var(--tape-rot, 0deg));
+            background: linear-gradient(180deg, rgba(28, 72, 238, 0.94) 0%, rgba(12, 42, 198, 0.9) 58%, rgba(6, 22, 168, 0.94) 100%);
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+            pointer-events: none;
+            z-index: 3;
+        }
+        @media (hover: hover) and (pointer: fine) {
+            .bts-pin-card:hover {
+                z-index: 40;
+            }
+            .bts-pin-card:hover .bts-pin-paper {
+                transform: rotate(0deg) scale(1.09);
+                transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s ease;
+                box-shadow: 0 24px 46px -8px rgba(0, 0, 0, 0.92), 0 8px 18px rgba(0, 0, 0, 0.6);
+            }
+            .bts-pin-card:hover .bts-pin-paper img {
+                filter: grayscale(100%) contrast(1.12) brightness(1.04);
+            }
+        }
+        .bts-lightbox-frame {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 8px 14px 8px;
+            background: #f5f4f0;
+            box-shadow: 0 28px 80px rgba(0, 0, 0, 0.88);
+            border-radius: 1px;
+        }
+        @media (min-width: 768px) {
+            .bts-lightbox-frame {
+                padding: 12px 12px 20px 12px;
+            }
+        }
+        .bts-lightbox-tape {
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            width: 56px;
+            height: 22px;
+            transform: translateX(-50%) rotate(-1.5deg);
+            background: linear-gradient(180deg, rgba(28, 72, 238, 0.94) 0%, rgba(12, 42, 198, 0.9) 58%, rgba(6, 22, 168, 0.94) 100%);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+            clip-path: polygon(2% 6%, 98% 0%, 100% 92%, 95% 100%, 4% 96%, 0% 88%);
+            pointer-events: none;
+        }
         .speed-line {
             position: absolute;
             top: 0;
@@ -956,12 +1095,31 @@
                 </div>
             </div>
         </div>
-        <div class="relative w-full py-20 md:py-32 lg:py-36 bts-enter flex justify-center items-center overflow-visible mt-8 md:mt-16" style="perspective: 1600px; min-height: 95vh;">
-            <div id="bts-carousel-ring" class="relative flex justify-center items-center" style="transform-style: preserve-3d; width: 100%; height: 100%;">
-                <!-- Images injected by JS -->
+        <div class="relative w-full max-w-[1320px] mx-auto px-4 sm:px-6 md:px-12 pt-10 md:pt-16 pb-14 bts-enter overflow-visible">
+            <div id="bts-pin-wall" class="w-full flex flex-col items-center gap-y-2 sm:gap-y-0 sm:-space-y-1 md:-space-y-2.5 lg:-space-y-3 py-6">
+                <!-- Staggered blue-tape pin-up BTS photos injected by JS -->
             </div>
         </div>
     </section>
+    <!-- BTS Color Zoom Lightbox (capped at native resolution so photos stay razor sharp) -->
+    <div id="bts-lightbox" data-lenis-prevent class="fixed inset-0 z-[220] bg-black/92 backdrop-blur-md flex items-center justify-center p-6 sm:p-10 opacity-0 pointer-events-none transition-opacity duration-300" aria-hidden="true">
+        <button id="bts-lightbox-close" type="button" aria-label="Close photo" class="fixed top-6 right-6 md:top-8 md:right-8 text-lightText/80 hover:text-white text-xs tracking-[0.2em] uppercase px-3 py-2 border border-white/20 bg-black/50 transition-colors">
+            CLOSE [ESC]
+        </button>
+        <button id="bts-lightbox-prev" type="button" aria-label="Previous photo" class="fixed left-3 sm:left-6 md:left-10 top-1/2 -translate-y-1/2 text-lightText/80 hover:text-white text-2xl sm:text-3xl w-11 h-11 flex items-center justify-center bg-black/40 border border-white/15 transition-colors">
+            &#8592;
+        </button>
+        <button id="bts-lightbox-next" type="button" aria-label="Next photo" class="fixed right-3 sm:right-6 md:right-10 top-1/2 -translate-y-1/2 text-lightText/80 hover:text-white text-2xl sm:text-3xl w-11 h-11 flex items-center justify-center bg-black/40 border border-white/15 transition-colors">
+            &#8594;
+        </button>
+        <div class="flex flex-col items-center justify-center max-w-full max-h-full gap-4">
+            <div class="bts-lightbox-frame transition-transform duration-300 scale-95" id="bts-lightbox-frame">
+                <span class="bts-lightbox-tape"></span>
+                <img id="bts-lightbox-img" src="" alt="" class="block object-contain max-h-[74dvh] w-auto h-auto select-none">
+            </div>
+            <div id="bts-lightbox-counter" class="text-[11px] tracking-[0.25em] uppercase text-lightText/70 select-none">01 / 24</div>
+        </div>
+    </div>
     <!-- Statement Section with its own 3D Canvas (Layout & Typography matching theartofcinema.xyz) -->
     <section id="statement" data-id="project-fit" class="relative w-full min-h-[140dvh] py-24 sm:py-32 md:py-44 bg-darkBg text-lightText flex flex-col justify-center items-start px-6 sm:px-12 md:px-16 lg:px-20 z-48 overflow-hidden">
         <div class="relative w-full md:w-[65vw] lg:w-[68vw] max-w-[940px] my-auto flex flex-col z-20">
@@ -984,13 +1142,12 @@
             <div class="flex gap-8"><a href="https://mail.google.com/mail/?view=cm&fs=1&to=play@simbionfilm.com" target="_blank" rel="noopener noreferrer" class="interactive-el hover-text-fx text-lightText hover:text-simbionBlue">play@simbionfilm.com</a></div>
             <div class="flex gap-6 md:gap-10">
                 <a href="https://www.instagram.com/simbionfilm/" target="_blank" rel="noopener noreferrer" class="interactive-el hover-text-fx text-lightText hover:text-simbionBlue">INSTAGRAM</a>
-                <a href="https://id.linkedin.com/company/simbion-production" target="_blank" rel="noopener noreferrer" class="interactive-el hover-text-fx text-lightText hover:text-simbionBlue">LINKEDIN</a>
             </div>
-            <div class="hover-text-fx text-lightText/50">&copy; 2026 Simbion Film</div>
+            <div class="hover-text-fx text-lightText">&copy; 2026 Simbion Film. All rights reserved.</div>
         </div>
     </section>
     <div id="root"></div>
-    <script type="module" src="./src/simbionApp.js?v=5.17"></script>
+    <script type="module" src="./src/simbionApp.js?v=5.20"></script>
     <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

@@ -2975,329 +2975,267 @@ function startSimbionApp() {
               .to("#soul-desc", { opacity: 1, y: 0, duration: 1.2, ease: "power3.out" }, "-=0.9")
               .to(".bts-enter", { opacity: 1, duration: 1.5, ease: "power3.out" }, "-=0.8");
 
-        const btsRing = document.getElementById('bts-carousel-ring');
-        if (btsRing) {
-            btsRing.innerHTML = ''; // Clear contents
-            const isMobile = window.innerWidth < 768;
-            const numImagesPerRow = isMobile ? 8 : 10; 
+        const btsPinWall = document.getElementById('bts-pin-wall');
+        if (btsPinWall) {
+            btsPinWall.innerHTML = '';
             const totalPhotos = 24;
-            
-            const radius = isMobile ? 280 : 600;
-            const imgWidth = isMobile ? 70 : 130;
-            const rowHeight = isMobile ? 85 : 185;
-            
-            btsRing.style.width = imgWidth + 'px';
-            btsRing.style.height = (imgWidth * 0.6) + 'px';
-            btsRing.style.transformStyle = 'preserve-3d';
+            const photoUrls = Array.from({ length: totalPhotos }, (_, idx) => {
+                const n = idx + 1;
+                return {
+                    index: n,
+                    primary: `https://emjwdjdzbatvzljsouav.supabase.co/storage/v1/object/public/web%20asset/bts/${n}.webp`,
+                    fallback: `${n}.webp`
+                };
+            });
 
-            const rows = [];
-            const allItems = []; 
-            
-            // 1. ADD CENTER 3D CANVAS inside the ring
-            // It sits at Z=0, meaning images will orbit around it with proper depth!
-            const center3DContainer = document.createElement('div');
-            center3DContainer.className = 'absolute top-0 left-0 w-full h-full flex justify-center items-center pointer-events-none';
-            center3DContainer.style.transformStyle = 'preserve-3d';
-            center3DContainer.style.zIndex = Math.round(radius + 10);
-            
-            const centerCanvas = document.createElement('canvas');
-            const cSize = isMobile ? 560 : 1000; // CSS display size enlarged for grand 3D presence
-            const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-            centerCanvas.width = Math.floor(cSize * dpr);
-            centerCanvas.height = Math.floor(cSize * dpr);
-            centerCanvas.style.width = `${cSize}px`;
-            centerCanvas.style.height = `${cSize}px`;
-            
-            // Perfectly centered vertically
-            centerCanvas.style.transform = "translateY(0%)"; 
-            
-            const ctxCenter = centerCanvas.getContext('2d');
-            ctxCenter.scale(dpr, dpr);
-            ctxCenter.imageSmoothingEnabled = true;
-            ctxCenter.imageSmoothingQuality = "high";
-            
-            center3DContainer.appendChild(centerCanvas);
-            btsRing.appendChild(center3DContainer);
+            // Centered messy overlapping collage rows (sum = 24)
+            const rowConfig = [
+                { count: 5, rowShift: 18 },
+                { count: 6, rowShift: -16 },
+                { count: 4, rowShift: 26 },
+                { count: 5, rowShift: -22 },
+                { count: 4, rowShift: 10 }
+            ];
 
-            for (let r = -1; r <= 1; r++) {
+            const clipShapes = [
+                'polygon(3% 8%, 97% 0%, 100% 94%, 93% 100%, 2% 95%, 0% 88%)',
+                'polygon(0% 4%, 94% 2%, 99% 90%, 96% 100%, 5% 94%, 1% 86%)',
+                'polygon(4% 0%, 98% 6%, 97% 98%, 90% 94%, 3% 100%, 0% 89%)',
+                'polygon(2% 5%, 96% 0%, 100% 90%, 94% 99%, 6% 96%, 0% 85%)'
+            ];
+
+            const seededVal = (seed, mult = 1) => {
+                const x = Math.sin(seed * 12.9898 + mult * 78.233) * 43758.5453;
+                return x - Math.floor(x);
+            };
+
+            let currentLightboxIdx = 0;
+            const lightbox = document.getElementById('bts-lightbox');
+            const lightboxFrame = document.getElementById('bts-lightbox-frame');
+            const lightboxImg = document.getElementById('bts-lightbox-img');
+            const lightboxCounter = document.getElementById('bts-lightbox-counter');
+            const lightboxClose = document.getElementById('bts-lightbox-close');
+            const lightboxPrev = document.getElementById('bts-lightbox-prev');
+            const lightboxNext = document.getElementById('bts-lightbox-next');
+
+            const applyNativeSharpCap = (imgEl) => {
+                const natW = imgEl.naturalWidth || 400;
+                const maxAllowedW = Math.min(natW, Math.round(window.innerWidth * 0.84));
+                imgEl.style.maxWidth = `${maxAllowedW}px`;
+            };
+
+            const showLightboxPhoto = (idx) => {
+                if (!lightbox || !lightboxImg) return;
+                currentLightboxIdx = (idx + totalPhotos) % totalPhotos;
+                const photo = photoUrls[currentLightboxIdx];
+
+                lightboxImg.style.maxWidth = '84vw';
+                lightboxImg.alt = `BTS ${photo.index}`;
+                lightboxImg.onload = () => applyNativeSharpCap(lightboxImg);
+                lightboxImg.onerror = () => {
+                    lightboxImg.onerror = null;
+                    lightboxImg.src = photo.fallback;
+                };
+                lightboxImg.src = photo.primary;
+                if (lightboxImg.complete && lightboxImg.naturalWidth > 0) {
+                    applyNativeSharpCap(lightboxImg);
+                }
+
+                if (lightboxCounter) {
+                    lightboxCounter.textContent = `${String(photo.index).padStart(2, '0')} / ${String(totalPhotos).padStart(2, '0')}`;
+                }
+            };
+
+            const openLightbox = (idx) => {
+                if (!lightbox) return;
+                showLightboxPhoto(idx);
+                document.body.classList.add('bts-lightbox-open');
+                lightbox.setAttribute('aria-hidden', 'false');
+                lightbox.classList.remove('opacity-0', 'pointer-events-none');
+                lightbox.classList.add('opacity-100', 'pointer-events-auto');
+                if (lightboxFrame) {
+                    lightboxFrame.classList.remove('scale-95');
+                    lightboxFrame.classList.add('scale-100');
+                }
+                if (window.lenis && typeof window.lenis.stop === 'function') {
+                    window.lenis.stop();
+                }
+            };
+
+            const closeLightbox = () => {
+                if (!lightbox) return;
+                document.body.classList.remove('bts-lightbox-open');
+                lightbox.setAttribute('aria-hidden', 'true');
+                lightbox.classList.remove('opacity-100', 'pointer-events-auto');
+                lightbox.classList.add('opacity-0', 'pointer-events-none');
+                if (lightboxFrame) {
+                    lightboxFrame.classList.remove('scale-100');
+                    lightboxFrame.classList.add('scale-95');
+                }
+                if (window.lenis && typeof window.lenis.start === 'function') {
+                    window.lenis.start();
+                }
+            };
+
+            if (lightbox && !window.__btsLightboxBound) {
+                window.__btsLightboxBound = true;
+                if (lightboxClose) lightboxClose.addEventListener('click', closeLightbox);
+                if (lightboxPrev) {
+                    lightboxPrev.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        showLightboxPhoto(currentLightboxIdx - 1);
+                    });
+                }
+                if (lightboxNext) {
+                    lightboxNext.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        showLightboxPhoto(currentLightboxIdx + 1);
+                    });
+                }
+                lightbox.addEventListener('click', (e) => {
+                    if (e.target === lightbox) closeLightbox();
+                });
+                window.addEventListener('keydown', (e) => {
+                    if (!lightbox || lightbox.classList.contains('pointer-events-none')) return;
+                    if (e.key === 'Escape') closeLightbox();
+                    else if (e.key === 'ArrowLeft') showLightboxPhoto(currentLightboxIdx - 1);
+                    else if (e.key === 'ArrowRight') showLightboxPhoto(currentLightboxIdx + 1);
+                });
+            }
+
+            let cursorIdx = 0;
+            const pinCards = [];
+            rowConfig.forEach((rowMeta, rowIdx) => {
                 const rowEl = document.createElement('div');
-                rowEl.className = 'absolute top-0 left-0 w-full h-full flex justify-center items-center pointer-events-none';
-                rowEl.style.transformStyle = 'preserve-3d';
-                
-                const dir = r === 0 ? -1 : 1;
+                rowEl.className = 'bts-pin-row flex flex-wrap items-center justify-center gap-y-4 sm:gap-y-0';
 
-                for (let i = 1; i <= numImagesPerRow; i++) {
-                    const imgIndex = ((i - 1 + (r + 1) * 8) % totalPhotos) + 1; 
-                    const baseAngle = (i - 1) * (360 / numImagesPerRow);
-                    const angleOffset = r === 0 ? (360 / numImagesPerRow) / 2 : 0;
-                    const finalAngle = baseAngle + angleOffset;
-                    
-                    const el = document.createElement('div');
-                    el.className = 'absolute top-0 left-0 w-full h-full flex justify-center items-center bts-float pointer-events-none';
-                    el.style.transformStyle = 'preserve-3d';
-                    el.style.willChange = 'transform, z-index';
-                    
-                    const card = document.createElement('div');
-                    card.className = "bts-laminate-card cursor-pointer pointer-events-auto opacity-100";
-                    
+                for (let j = 0; j < rowMeta.count && cursorIdx < totalPhotos; j++) {
+                    const idx = cursorIdx++;
+                    const photo = photoUrls[idx];
+                    const rot = ((seededVal(photo.index, 1) - 0.5) * 14).toFixed(2);
+                    const centerBias = (j - (rowMeta.count - 1) / 2) * -3;
+                    const jitterX = Math.round((seededVal(photo.index, 7) - 0.5) * 28 + centerBias + rowMeta.rowShift);
+                    const verticalWave = (rowIdx % 2 === 0 ? -3 : 3);
+                    const jitterY = Math.round((seededVal(photo.index, 8) - 0.5) * 30 + verticalWave);
+                    const marginL = j === 0 ? 0 : Math.round(2 - seededVal(photo.index, 9) * 12);
+                    const marginR = j === rowMeta.count - 1 ? 0 : Math.round(2 - seededVal(photo.index, 10) * 10);
+                    const pinZ = Math.floor(1 + seededVal(photo.index, 6) * 18);
+                    const tapeW = Math.round(22 + seededVal(photo.index, 2) * 14);
+                    const tapeH = Math.round(11 + seededVal(photo.index, 3) * 6);
+                    const tapeRot = ((seededVal(photo.index, 4) - 0.5) * 16).toFixed(2);
+                    const tapeX = Math.round((seededVal(photo.index, 5) - 0.5) * 12);
+                    const clipPath = clipShapes[idx % clipShapes.length];
+
+                    const card = document.createElement('button');
+                    card.type = 'button';
+                    card.className = 'bts-pin-card interactive-el';
+                    card.setAttribute('aria-label', `View BTS photo ${photo.index} in color`);
+                    card.style.setProperty('--pin-rot', `${rot}deg`);
+                    card.style.setProperty('--pin-x', `${jitterX}px`);
+                    card.style.setProperty('--pin-y', `${jitterY}px`);
+                    card.style.setProperty('--pin-ml', `${marginL}px`);
+                    card.style.setProperty('--pin-mr', `${marginR}px`);
+                    card.style.setProperty('--pin-z', `${pinZ}`);
+                    card.style.setProperty('--tape-x', `${tapeX}px`);
+                    card.style.setProperty('--swing-deg', '0deg');
+
+                    const tape = document.createElement('span');
+                    tape.className = 'bts-blue-tape';
+                    tape.style.setProperty('--tape-w', `${tapeW}px`);
+                    tape.style.setProperty('--tape-h', `${tapeH}px`);
+                    tape.style.setProperty('--tape-rot', `${tapeRot}deg`);
+                    tape.style.setProperty('--tape-x', `${tapeX}px`);
+                    tape.style.clipPath = clipPath;
+
+                    const paper = document.createElement('span');
+                    paper.className = 'bts-pin-paper';
+
                     const img = document.createElement('img');
-                    img.src = `https://emjwdjdzbatvzljsouav.supabase.co/storage/v1/object/public/web%20asset/bts/${imgIndex}.webp`;
-                    img.onerror = () => { img.src = `${imgIndex}.webp`; };
-                    img.alt = `BTS ${imgIndex}`;
-                    img.className = "rounded-none object-contain block";
-                    
-                    const applyImgSize = () => {
-                        if (img.naturalHeight && img.naturalWidth) {
-                            if (img.naturalHeight > img.naturalWidth) {
-                                // Portrait photo: smaller width and height to keep balanced proportions
-                                img.style.maxWidth = `${isMobile ? 48 : 82}px`;
-                                img.style.maxHeight = `${isMobile ? 68 : 110}px`;
-                            } else {
-                                img.style.maxWidth = `${imgWidth}px`;
-                                img.style.maxHeight = `${isMobile ? 64 : 100}px`;
-                            }
-                        }
+                    img.src = photo.primary;
+                    img.alt = `BTS ${photo.index}`;
+                    img.loading = 'lazy';
+                    img.decoding = 'async';
+                    img.onerror = () => {
+                        img.onerror = null;
+                        img.src = photo.fallback;
                     };
 
-                    if (img.complete) {
-                        applyImgSize();
-                    } else {
-                        img.onload = applyImgSize;
-                    }
-
-                    img.style.maxWidth = `${imgWidth}px`;
-                    img.style.maxHeight = `${isMobile ? 68 : 110}px`;
-                    
-                    card.appendChild(img);
-                    el.appendChild(card);
-                    rowEl.appendChild(el);
-                    
-                    allItems.push({ el, card, baseAngle: finalAngle, dir, rowY: r * rowHeight });
-                }
-                
-                btsRing.appendChild(rowEl);
-                rows.push({ el: rowEl, dir, y: r * rowHeight }); 
-            }
-            
-            // BTS Dedicated 360 Sequence Loader (Frames 001 - 212)
-            const bts360TotalFrames = 212;
-            const bts360Images = new Array(bts360TotalFrames);
-            const bts360BaseUrl = "https://emjwdjdzbatvzljsouav.supabase.co/storage/v1/object/public/web%20asset/360%203d/ezgif-frame-";
-
-            function loadBts360Frame(idx) {
-                if (idx < 1 || idx > bts360TotalFrames) return;
-                if (bts360Images[idx - 1]) return;
-                
-                const img = new Image();
-                img.decoding = "async";
-                img.crossOrigin = "anonymous";
-                const p3 = String(idx).padStart(3, '0');
-                img.src = `${bts360BaseUrl}${p3}.webp`;
-                img.onload = () => {
-                    bts360Images[idx - 1] = img;
-                };
-            }
-
-            // High-speed concurrent frame preloader
-            for (let i = 1; i <= bts360TotalFrames; i += 2) {
-                loadBts360Frame(i);
-            }
-            setTimeout(() => {
-                for (let i = 1; i <= bts360TotalFrames; i++) {
-                    loadBts360Frame(i);
-                }
-            }, 100);
-
-            function getNearestBts360Frame(targetIdx) {
-                const clamped = Math.max(1, Math.min(bts360TotalFrames, targetIdx));
-                if (bts360Images[clamped - 1] && bts360Images[clamped - 1].complete && bts360Images[clamped - 1].naturalWidth > 0) {
-                    return bts360Images[clamped - 1];
-                }
-                for (let offset = 1; offset <= 30; offset++) {
-                    const up = ((clamped - 1 + offset) % bts360TotalFrames) + 1;
-                    if (bts360Images[up - 1] && bts360Images[up - 1].complete && bts360Images[up - 1].naturalWidth > 0) {
-                        return bts360Images[up - 1];
-                    }
-                    const down = ((clamped - 1 - offset + bts360TotalFrames) % bts360TotalFrames) + 1;
-                    if (bts360Images[down - 1] && bts360Images[down - 1].complete && bts360Images[down - 1].naturalWidth > 0) {
-                        return bts360Images[down - 1];
-                    }
-                }
-                return null;
-            }
-
-            let baseRotation = 0;
-            let scrollSpinBoost = 0;
-            let currentRadiusExpansion = 0;
-            let bts360CurrentFrame = 1;
-            const bts360PlaybackSpeed = 0.55; // Fluid and comfortable frame advance
-            
-            // Direct Touch Swipe & Drag Gestures for Mobile & Tablet (Zero interference with Desktop)
-            let touchStartX = 0;
-            let lastTouchX = 0;
-            let lastTouchTime = 0;
-            let touchVelocity = 0;
-            let isTouchingRing = false;
-
-            const soulTouchTarget = document.getElementById('the-soul');
-            if (soulTouchTarget) {
-                soulTouchTarget.addEventListener('touchstart', (e) => {
-                    if (e.touches && e.touches.length > 0) {
-                        isTouchingRing = true;
-                        touchStartX = e.touches[0].clientX;
-                        lastTouchX = touchStartX;
-                        lastTouchTime = performance.now();
-                        touchVelocity = 0;
-                    }
-                }, { passive: true });
-
-                soulTouchTarget.addEventListener('touchmove', (e) => {
-                    if (!isTouchingRing || !e.touches || e.touches.length === 0) return;
-                    const currentX = e.touches[0].clientX;
-                    const deltaX = currentX - lastTouchX;
-                    const now = performance.now();
-                    const dt = Math.max(1, now - lastTouchTime);
-
-                    touchVelocity = (deltaX / dt) * 14;
-                    baseRotation += deltaX * (isMobile ? 0.42 : 0.32);
-
-                    lastTouchX = currentX;
-                    lastTouchTime = now;
-                }, { passive: true });
-
-                soulTouchTarget.addEventListener('touchend', () => {
-                    if (!isTouchingRing) return;
-                    isTouchingRing = false;
-                    if (Math.abs(touchVelocity) > 0.2) {
-                        scrollSpinBoost = Math.max(-2.2, Math.min(2.2, -touchVelocity * 0.2));
-                    }
-                }, { passive: true });
-            }
-
-            // Real-time bidirectional scroll velocity listener with gentle speed cap
-            let lastScrollPos = window.scrollY || window.pageYOffset || 0;
-            window.addEventListener('scroll', () => {
-                const currentPos = window.scrollY || window.pageYOffset || 0;
-                const delta = currentPos - lastScrollPos;
-                lastScrollPos = currentPos;
-                
-                if (Math.abs(delta) > 0.5) {
-                    // delta > 0 (down) accelerates forward; delta < 0 (up) rotates backwards with strict speed cap
-                    scrollSpinBoost += delta * 0.016;
-                    scrollSpinBoost = Math.max(-1.8, Math.min(1.8, scrollSpinBoost));
-                }
-            }, { passive: true });
-
-            // Wheel / touchpad delta boost for comfortable, non-dizzy desktop response
-            window.addEventListener('wheel', (e) => {
-                if (isCarouselVisible && Math.abs(e.deltaY) > 2) {
-                    scrollSpinBoost += (e.deltaY > 0 ? 1 : -1) * Math.min(0.9, Math.abs(e.deltaY) * 0.008);
-                    scrollSpinBoost = Math.max(-1.8, Math.min(1.8, scrollSpinBoost));
-                }
-            }, { passive: true });
-            
-            let reqId = null;
-            let isCarouselVisible = false;
-
-            function renderCarousel() {
-                if (!isCarouselVisible) {
-                    reqId = null;
-                    return;
-                }
-
-                // Smooth idle auto-rotation (maintained at natural tempo)
-                baseRotation -= 0.12; 
-                
-                // Real-time responsive scroll deceleration with kinetic momentum
-                if (Math.abs(scrollSpinBoost) > 0.005) {
-                    baseRotation -= scrollSpinBoost;
-                    scrollSpinBoost *= 0.88; // Natural organic friction, settles comfortably
-                }
-                
-                // Smooth Centrifugal Breathing (radius & spacing expand when spinning fast, then contract back)
-                const targetExpansion = Math.min(25, Math.abs(scrollSpinBoost) * 12.0);
-                currentRadiusExpansion += (targetExpansion - currentRadiusExpansion) * 0.1;
-                const dynamicRadius = radius + currentRadiusExpansion;
-                
-                const currentTotalRot = baseRotation;
-                
-                // Update 3D Orbital Billboarding coordinates for every photo
-                allItems.forEach(item => {
-                    const currentRingRot = currentTotalRot * item.dir;
-                    const globalAngle = (item.baseAngle + currentRingRot) % 360;
-                    const rad = (globalAngle * Math.PI) / 180;
-                    const x = Math.sin(rad) * dynamicRadius;
-                    const z = Math.cos(rad) * dynamicRadius;
-                    const dynamicRowY = item.rowY * (1 + (currentRadiusExpansion / radius) * 0.3);
-                    
-                    // 3D Smooth Cylindrical Tangent Curve:
-                    // Tilts cards along the circular arc without collapsing to 0px edge-on
-                    const tiltAngle = Math.sin(rad) * 48;
-                    
-                    item.el.style.transform = `translate3d(${x.toFixed(1)}px, ${dynamicRowY.toFixed(1)}px, ${z.toFixed(1)}px) rotateY(${tiltAngle.toFixed(1)}deg)`;
-                    item.el.style.zIndex = Math.round(z + dynamicRadius);
-                    
-                    // Front (z >= 0): 100% solid, NO opacity (targetOpacity = 1.0)
-                    // Back (z < 0): soft depth attenuation
-                    const targetOpacity = z >= 0 ? 1 : Math.max(0.4, 1 + (z / dynamicRadius) * 0.65);
-                    if (item.lastOpacity === undefined || Math.abs(targetOpacity - item.lastOpacity) >= 0.03) {
-                        item.lastOpacity = targetOpacity;
-                        item.card.style.opacity = targetOpacity.toFixed(2);
-                    }
-                });
-                
-                // 3D sequence frame speed responds dynamically to scroll direction & velocity
-                const dynamicFrameDelta = bts360PlaybackSpeed + (scrollSpinBoost * 0.25);
-                bts360CurrentFrame += dynamicFrameDelta;
-                if (bts360CurrentFrame > bts360TotalFrames) {
-                    bts360CurrentFrame = ((bts360CurrentFrame - 1) % bts360TotalFrames) + 1;
-                } else if (bts360CurrentFrame < 1) {
-                    bts360CurrentFrame = bts360TotalFrames + ((bts360CurrentFrame - 1) % bts360TotalFrames);
-                }
-                const currentFrameIdx = Math.floor(bts360CurrentFrame);
-                
-                // DRAW FRAME to center canvas using dedicated 360 3D sequence resolver
-                const frameImg = getNearestBts360Frame(currentFrameIdx);
-
-                if (frameImg && frameImg.complete && frameImg.naturalWidth > 0) {
-                    ctxCenter.clearRect(0, 0, cSize, cSize);
-                    
-                    const imgRatio = frameImg.naturalWidth / frameImg.naturalHeight;
-                    let drawW = cSize;
-                    let drawH = cSize / imgRatio;
-                    if (drawH > cSize) {
-                        drawH = cSize;
-                        drawW = cSize * imgRatio;
-                    }
-                    const dx = (cSize - drawW) / 2;
-                    const dy = (cSize - drawH) / 2;
-                    
-                    ctxCenter.drawImage(frameImg, dx, dy, drawW, drawH);
-                }
-
-                reqId = requestAnimationFrame(renderCarousel);
-            }
-
-            // Intersection Observer to stop carousel loop when scrolled away (Huge CPU/GPU saving)
-            const soulSection = document.getElementById('the-soul');
-            if (soulSection) {
-                const soulObserver = new IntersectionObserver((entries) => {
-                    entries.forEach(entry => {
-                        isCarouselVisible = entry.isIntersecting;
-                        if (isCarouselVisible && !reqId) {
-                            reqId = requestAnimationFrame(renderCarousel);
-                        }
+                    paper.appendChild(img);
+                    card.appendChild(tape);
+                    card.appendChild(paper);
+                    card.addEventListener('click', () => {
+                        resetPendulumSwing();
+                        openLightbox(idx);
                     });
-                }, { rootMargin: "150px" });
-                soulObserver.observe(soulSection);
-            } else {
-                isCarouselVisible = true;
-                reqId = requestAnimationFrame(renderCarousel);
-            }
-            
-            ScrollTrigger.addEventListener("refreshInit", () => {
-                // Not strictly necessary but good practice
+                    rowEl.appendChild(card);
+                    pinCards.push(card);
+                }
+
+                btsPinWall.appendChild(rowEl);
             });
+
+            // Desktop hover pendulum physics: tape stays anchored, neighboring photos swing around their top hinge
+            const resetPendulumSwing = () => {
+                for (let i = 0; i < pinCards.length; i++) {
+                    const c = pinCards[i];
+                    c.classList.remove('is-pushed');
+                    c.style.setProperty('--swing-deg', '0deg');
+                }
+            };
+
+            const canHoverFine = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+            if (canHoverFine) {
+                const applyPendulumSwing = (hoveredIdx) => {
+                    const hoveredCard = pinCards[hoveredIdx];
+                    if (!hoveredCard) return;
+
+                    const rects = pinCards.map((c) => c.getBoundingClientRect());
+                    const hRect = rects[hoveredIdx];
+                    const hCx = hRect.left + hRect.width * 0.5;
+                    const hCy = hRect.top + hRect.height * 0.5;
+                    const radius = Math.max(260, Math.min(420, window.innerWidth * 0.3));
+
+                    for (let i = 0; i < pinCards.length; i++) {
+                        const c = pinCards[i];
+                        if (i === hoveredIdx) {
+                            c.classList.remove('is-pushed');
+                            c.style.setProperty('--swing-deg', '0deg');
+                            continue;
+                        }
+
+                        const r = rects[i];
+                        const cx = r.left + r.width * 0.5;
+                        const cy = r.top + r.height * 0.5;
+                        const dx = cx - hCx;
+                        const dy = cy - hCy;
+                        const dist = Math.hypot(dx, dy);
+
+                        if (dist > 1 && dist < radius) {
+                            const force = Math.pow(1 - dist / radius, 1.3);
+                            // With transform-origin at top tape: +deg swings bottom LEFT, -deg swings bottom RIGHT
+                            const horizDir = dx === 0 ? (i < hoveredIdx ? -1 : 1) : (dx / Math.max(Math.abs(dx), 48));
+                            const verticalFactor = Math.abs(dy) < 190 ? 1 : 0.65;
+                            const weightVar = 0.85 + seededVal(i + 1, 11) * 0.35;
+                            const swingDeg = (-horizDir * force * verticalFactor * weightVar * 14).toFixed(2);
+                            c.classList.add('is-pushed');
+                            c.style.setProperty('--swing-deg', `${swingDeg}deg`);
+                        } else {
+                            c.classList.remove('is-pushed');
+                            c.style.setProperty('--swing-deg', '0deg');
+                        }
+                    }
+                };
+
+                pinCards.forEach((card, i) => {
+                    card.addEventListener('pointerenter', () => applyPendulumSwing(i));
+                    card.addEventListener('focus', () => applyPendulumSwing(i));
+                });
+
+                btsPinWall.addEventListener('pointerleave', resetPendulumSwing);
+                btsPinWall.addEventListener('focusout', (e) => {
+                    if (!btsPinWall.contains(e.relatedTarget)) resetPendulumSwing();
+                });
+            }
         }
 
         const isTouchScreen = isTouchDevice || window.innerWidth < 1025;
@@ -3387,7 +3325,7 @@ function startSimbionApp() {
             let introGlideSafetyTimer = null;
 
             const isOverlayOpen = () => {
-                if (document.body.classList.contains('video-modal-open')) return true;
+                if (document.body.classList.contains('video-modal-open') || document.body.classList.contains('bts-lightbox-open')) return true;
                 const overlayIds = ['game-overlay', 'cms-modal', 'password-modal', 'custom-confirm-modal'];
                 return overlayIds.some(id => {
                     const el = document.getElementById(id);
