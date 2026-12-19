@@ -935,74 +935,6 @@
     <div id="custom-toast" class="fixed top-8 left-1/2 -translate-x-1/2 z-[350] bg-darkBg border border-white/20 text-lightText px-6 py-3 rounded-2xl opacity-0 pointer-events-none transition-all duration-300 transform -translate-y-4">
         <span id="toast-message" class="text-xs font-mono uppercase tracking-widest">Notification</span>
     </div>
-    <!-- Confirm Modal -->
-    <div id="custom-confirm-modal" class="fixed inset-0 z-[320] bg-darkBg/95 backdrop-blur-md flex items-center justify-center opacity-0 pointer-events-none transition-all duration-300 p-4">
-        <div class="bg-darkBg border border-white/20 rounded-3xl w-full max-w-sm p-6 text-lightText text-center transform scale-95 transition-transform duration-300 modal-inner">
-            <h3 id="confirm-title" class="font-bold text-base uppercase tracking-wider mb-2">Confirmation</h3>
-            <p id="confirm-desc" class="text-xs text-mutedText font-mono mb-6">Are you sure?</p>
-            <div class="flex gap-3 justify-center">
-                <button id="confirm-no" class="bg-white/10 px-5 py-2.5 rounded-xl text-xs font-mono uppercase hover:bg-white/25">Cancel</button>
-                <button id="confirm-yes" class="bg-simbionBlue px-6 py-2.5 rounded-xl text-xs font-mono uppercase font-bold">Confirm</button>
-            </div>
-        </div>
-    </div>
-    <!-- Password Modal for CMS Access -->
-    <div id="password-modal" class="fixed inset-0 z-[300] bg-darkBg/95 backdrop-blur-md flex items-center justify-center opacity-0 pointer-events-none transition-all duration-300 p-4 overflow-y-auto">
-        <div class="bg-darkBg border border-white/20 rounded-3xl w-full max-w-md p-6 text-lightText relative text-center my-auto transform scale-95 transition-transform duration-300 modal-inner">
-            <h3 class="font-bold text-lg uppercase tracking-wider mb-2">ADMIN ACCESS</h3>
-            <p class="text-xs text-mutedText font-mono mb-6">Enter password to unlock CMS editor.</p>
-            <form id="password-form" class="space-y-4">
-                <input type="password" id="admin-password" placeholder="Enter Password" class="w-full bg-darkBg border border-white/20 rounded-xl px-4 py-3 text-xs text-center focus:border-simbionBlue outline-none tracking-widest interactive-el">
-                <div class="flex gap-2 justify-center">
-                    <button type="button" id="close-password" class="bg-white/10 px-4 py-2 rounded-xl text-xs font-mono uppercase hover:bg-white/20 interactive-el">Cancel</button>
-                    <button type="submit" class="bg-simbionBlue px-6 py-2 rounded-xl text-xs font-mono uppercase font-bold interactive-el">Unlock</button>
-                </div>
-            </form>
-        </div>
-    </div>
-    <!-- CMS Modal -->
-    <div id="cms-modal" data-lenis-prevent class="fixed inset-0 z-[250] bg-darkBg/95 backdrop-blur-md flex items-center justify-center opacity-0 pointer-events-none transition-all duration-300 p-4 md:p-8 overflow-y-auto">
-        <div data-lenis-prevent class="bg-darkBg border border-white/20 rounded-3xl w-full max-w-4xl p-6 md:p-8 text-lightText relative my-auto transform scale-95 transition-transform duration-300 modal-inner max-h-[90vh] flex flex-col">
-            <div class="flex justify-between items-center pb-6 border-b border-white/10 mb-6 shrink-0">
-                <div>
-                    <h2 class="font-bold text-lg md:text-xl tracking-wider uppercase">SIMBION CMS EDITOR</h2>
-                    <p class="text-xs text-mutedText font-mono mt-1">Changes save instantly to your browser storage.</p>
-                </div>
-                <button id="close-cms" class="text-xs font-mono bg-white/10 px-4 py-2 rounded-xl hover:bg-white/20 uppercase interactive-el">CLOSE [ESC]</button>
-            </div>
-            <div class="overflow-y-auto flex-1 pr-1 custom-scroll" data-lenis-prevent>
-                <div class="mb-8 p-4 bg-darkBg rounded-2xl border border-white/10">
-                    <h3 class="text-xs font-mono uppercase tracking-widest text-simbionBlue mb-4">New Release Widget</h3>
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <div>
-                            <label class="block text-[10px] font-mono uppercase text-mutedText mb-1">Artist & Title</label>
-                            <input type="text" id="cms-rr-title" class="w-full bg-darkBg border border-white/20 rounded-xl px-3 py-2 text-xs focus:border-simbionBlue outline-none interactive-el">
-                        </div>
-                        <div>
-                            <label class="block text-[10px] font-mono uppercase text-mutedText mb-1">YouTube Video ID</label>
-                            <input type="text" id="cms-rr-id" class="w-full bg-darkBg border border-white/20 rounded-xl px-3 py-2 text-xs focus:border-simbionBlue outline-none interactive-el">
-                        </div>
-                        <div>
-                            <label class="block text-[10px] font-mono uppercase text-mutedText mb-1">YouTube Link / URL</label>
-                            <input type="text" id="cms-rr-link" class="w-full bg-darkBg border border-white/20 rounded-xl px-3 py-2 text-xs focus:border-simbionBlue outline-none interactive-el">
-                        </div>
-                    </div>
-                </div>
-                <div>
-                    <div class="flex justify-between items-center mb-4">
-                        <h3 class="text-xs font-mono uppercase tracking-widest text-simbionBlue">Selected Works List (<span id="cms-count">0</span> Items)</h3>
-                        <button id="cms-add-item" class="bg-simbionBlue text-lightText text-[10px] font-mono uppercase px-4 py-2 rounded-xl interactive-el">+ Add New Work</button>
-                    </div>
-                    <div id="cms-items-container" data-lenis-prevent class="space-y-4 max-h-[50vh] overflow-y-auto pr-2 custom-scroll"></div>
-                </div>
-            </div>
-            <div class="mt-6 pt-6 border-t border-white/10 flex justify-end items-center gap-4 shrink-0">
-                <button id="cms-reset-scores" class="text-xs font-mono text-amber-400/80 hover:text-amber-400 hover:underline px-3 py-2 interactive-el">Reset Local Highscores</button>
-                <button id="cms-reset" class="text-xs font-mono text-red-400 hover:underline px-3 py-2 interactive-el">Reset Defaults</button>
-                <button id="cms-save" class="bg-white text-black font-bold text-xs font-mono uppercase px-6 py-3 rounded-xl hover:bg-neutral-200 interactive-el">Save & Apply</button>
-            </div>
-        </div>
-    </div>
     <!-- YouTube Video Modal -->
     <div id="video-modal" class="fixed inset-0 z-[200] bg-darkBg flex items-center justify-center opacity-0 pointer-events-none transition-all duration-500">
         <button id="close-modal" class="absolute top-6 right-6 md:top-8 md:right-8 text-lightText text-xs font-mono tracking-[0.3em] uppercase z-10 min-w-[44px] min-h-[44px] flex items-center justify-center p-3.5 interactive-el active:scale-95 transition-transform" style="top: max(1.5rem, env(safe-area-inset-top)); right: max(1.5rem, env(safe-area-inset-right));">
@@ -1168,7 +1100,7 @@
         </div>
     </section>
     <div id="root"></div>
-    <script type="module" src="./src/simbionApp.js?v=5.31"></script>
+    <script type="module" src="./src/simbionApp.js?v=5.33"></script>
     <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

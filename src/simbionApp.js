@@ -1307,36 +1307,7 @@ function startSimbionApp() {
         }, 3500);
     };
 
-    window.showConfirm = function(title, desc, onConfirm) {
-        const modal = document.getElementById('custom-confirm-modal');
-        const inner = modal ? modal.querySelector('.modal-inner') : null;
-        if (!modal || !inner) return;
-        
-        document.getElementById('confirm-title').textContent = title;
-        document.getElementById('confirm-desc').textContent = desc;
-        
-        modal.classList.remove('opacity-0', 'pointer-events-none');
-        setTimeout(() => inner.classList.remove('scale-95'), 10);
-        
-        const yesBtn = document.getElementById('confirm-yes');
-        const noBtn = document.getElementById('confirm-no');
-
-        const cleanup = () => {
-            inner.classList.add('scale-95');
-            setTimeout(() => modal.classList.add('opacity-0', 'pointer-events-none'), 300);
-            yesBtn.onclick = null;
-            noBtn.onclick = null;
-        };
-
-        yesBtn.onclick = () => { cleanup(); onConfirm(); };
-        noBtn.onclick = () => { cleanup(); };
-    };
-
-    // CMS Data and Secrets
-    const SECRET_KEYWORD = "fundamental"; 
-    const ADMIN_PASSWORD = "simbiosismutualisme"; 
-    const CMS_DATA_VERSION = "2026_jenaka_mahila_memendam_suka_v1";
-
+    // Portfolio Works Catalog
     const defaultCMS = {
         recentRelease: {
             title: "JENAKA MAHILA — MEMENDAM SUKA",
@@ -1369,20 +1340,7 @@ function startSimbionApp() {
         ]
     };
 
-    let cmsData;
-    try {
-        const storedVersion = localStorage.getItem('simbion_cms_version');
-        const storedData = localStorage.getItem('simbion_cms');
-        if (storedVersion === CMS_DATA_VERSION && storedData) {
-            cmsData = JSON.parse(storedData);
-        } else {
-            cmsData = defaultCMS;
-            localStorage.setItem('simbion_cms', JSON.stringify(defaultCMS));
-            localStorage.setItem('simbion_cms_version', CMS_DATA_VERSION);
-        }
-    } catch(e) {
-        cmsData = defaultCMS;
-    }
+    const cmsData = defaultCMS;
 
     let headerSceneState = 'hero';
 
@@ -1700,17 +1658,22 @@ function startSimbionApp() {
 
     let isContactVisibleForBalloon = false;
     const contactSec = document.getElementById('contact');
+    function checkIsContactReached() {
+        if (!contactSec) return false;
+        const rect = contactSec.getBoundingClientRect();
+        const vh = window.innerHeight || document.documentElement.clientHeight || 1;
+        return rect.top <= vh * 0.15 && rect.bottom >= vh * 0.85;
+    }
     if (contactSec) {
-        const contactObserver = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                isContactVisibleForBalloon = entry.isIntersecting;
-                updateChatBalloonState();
-            });
-        }, { threshold: [0, 0.25, 0.5] });
+        const contactObserver = new IntersectionObserver(() => {
+            isContactVisibleForBalloon = checkIsContactReached();
+            updateChatBalloonState();
+        }, { threshold: [0, 0.25, 0.5, 0.85, 0.95] });
         contactObserver.observe(contactSec);
     }
 
     function updateChatBalloonState() {
+        isContactVisibleForBalloon = checkIsContactReached();
         const cb = document.getElementById('chat-balloon');
         const cm = document.getElementById('chat-modal');
         const tail = document.getElementById('chat-balloon-tail');
@@ -1903,199 +1866,13 @@ function startSimbionApp() {
         });
     }
 
-    // CMS & Password Logic
-    const passwordModal = document.getElementById('password-modal');
-    const passwordForm = document.getElementById('password-form');
-    const adminPasswordInput = document.getElementById('admin-password');
-    const closePasswordBtn = document.getElementById('close-password');
-    
-    const cmsModal = document.getElementById('cms-modal');
-    const closeCmsBtn = document.getElementById('close-cms');
-    const saveCmsBtn = document.getElementById('cms-save');
-    const resetCmsBtn = document.getElementById('cms-reset');
-    const addItemBtn = document.getElementById('cms-add-item');
-
-    let typedBuffer = "";
+    // Modal Escape Handler
     window.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
             closeVideoModal();
-            closeCmsModal();
-            closePasswordModal();
             closeChatModal();
         }
-
-        if (document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
-            typedBuffer += e.key.toLowerCase();
-            if (typedBuffer.length > 20) typedBuffer = typedBuffer.slice(-20);
-            if (typedBuffer.includes(SECRET_KEYWORD.toLowerCase())) {
-                typedBuffer = "";
-                requestPasswordPrompt();
-            }
-        }
     });
-
-    function requestPasswordPrompt() {
-        if (!adminPasswordInput || !passwordModal) return;
-        adminPasswordInput.value = '';
-        passwordModal.classList.remove('opacity-0', 'pointer-events-none');
-        const inner = passwordModal.querySelector('.modal-inner');
-        if(inner) setTimeout(() => inner.classList.remove('scale-95'), 10);
-        adminPasswordInput.focus();
-        document.body.style.overflow = 'hidden';
-    }
-
-    function closePasswordModal() {
-        if (!passwordModal) return;
-        const inner = passwordModal.querySelector('.modal-inner');
-        if(inner) inner.classList.add('scale-95');
-        setTimeout(() => {
-            passwordModal.classList.add('opacity-0', 'pointer-events-none');
-            document.body.style.overflow = '';
-        }, 300);
-    }
-
-    if (closePasswordBtn) closePasswordBtn.addEventListener('click', closePasswordModal);
-
-    if (passwordForm) {
-        passwordForm.addEventListener('submit', (e) => {
-            e.preventDefault();
-            if (adminPasswordInput && adminPasswordInput.value === ADMIN_PASSWORD) {
-                closePasswordModal();
-                setTimeout(openCmsModal, 350);
-            } else {
-                showToast('Incorrect Password!');
-                if (adminPasswordInput) adminPasswordInput.value = '';
-            }
-        });
-    }
-
-    function openCmsModal() {
-        if (!cmsModal) return;
-        if (typeof window.lenis !== 'undefined' && window.lenis) window.lenis.stop();
-        const rrTitle = document.getElementById('cms-rr-title');
-        const rrId = document.getElementById('cms-rr-id');
-        const rrLink = document.getElementById('cms-rr-link');
-        if (rrTitle) rrTitle.value = cmsData.recentRelease.title;
-        if (rrId) rrId.value = cmsData.recentRelease.videoId;
-        if (rrLink) rrLink.value = cmsData.recentRelease.link;
-        renderCmsWorksList();
-        
-        cmsModal.classList.remove('opacity-0', 'pointer-events-none');
-        const inner = cmsModal.querySelector('.modal-inner');
-        if(inner) setTimeout(() => inner.classList.remove('scale-95'), 10);
-        document.body.style.overflow = 'hidden';
-    }
-
-    function closeCmsModal() {
-        if (!cmsModal) return;
-        const inner = cmsModal.querySelector('.modal-inner');
-        if(inner) inner.classList.add('scale-95');
-        setTimeout(() => {
-            cmsModal.classList.add('opacity-0', 'pointer-events-none');
-            document.body.style.overflow = '';
-            if (typeof window.lenis !== 'undefined' && window.lenis) window.lenis.start();
-        }, 300);
-    }
-
-    if (closeCmsBtn) closeCmsBtn.addEventListener('click', closeCmsModal);
-
-    function renderCmsWorksList() {
-        const container = document.getElementById('cms-items-container');
-        const countEl = document.getElementById('cms-count');
-        if (!container || !countEl) return;
-        countEl.textContent = cmsData.works.length;
-        let html = '';
-        cmsData.works.forEach((w, index) => {
-            html += `
-                <div class="bg-darkBg border border-white/10 p-4 rounded-2xl flex flex-col md:flex-row gap-4 items-center justify-between hover:border-white/20" data-index="${index}">
-                    <div class="grid grid-cols-2 md:grid-cols-5 gap-3 w-full">
-                        <input type="text" class="cms-title bg-darkBg border border-white/20 rounded-xl px-3 py-2 text-xs focus:border-simbionBlue outline-none" value="${w.title}" placeholder="Title">
-                        <input type="text" class="cms-artist bg-darkBg border border-white/20 rounded-xl px-3 py-2 text-xs focus:border-simbionBlue outline-none" value="${w.artist}" placeholder="Artist">
-                        <input type="text" class="cms-year bg-darkBg border border-white/20 rounded-xl px-3 py-2 text-xs focus:border-simbionBlue outline-none" value="${w.year}" placeholder="Year">
-                        <input type="text" class="cms-id bg-darkBg border border-white/20 rounded-xl px-3 py-2 text-xs focus:border-simbionBlue outline-none" value="${w.videoId}" placeholder="YouTube ID">
-                        <select class="cms-row bg-darkBg border border-white/20 rounded-xl px-3 py-2 text-xs text-lightText focus:border-simbionBlue outline-none">
-                            <option value="1" ${w.row==1?'selected':''}>Row 1 (Top)</option>
-                            <option value="2" ${w.row==2?'selected':''}>Row 2 (Mid)</option>
-                            <option value="3" ${w.row==3?'selected':''}>Row 3 (Btm)</option>
-                        </select>
-                    </div>
-                    <button class="cms-del bg-red-500/20 text-red-400 hover:bg-red-500 hover:text-lightText px-3 py-2 rounded-xl text-xs font-mono shrink-0">DELETE</button>
-                </div>
-            `;
-        });
-        container.innerHTML = html;
-
-        container.querySelectorAll('.cms-del').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                const idx = parseInt(e.target.closest('[data-index]').getAttribute('data-index'));
-                cmsData.works.splice(idx, 1);
-                renderCmsWorksList();
-            });
-        });
-    }
-
-    if (addItemBtn) {
-        addItemBtn.addEventListener('click', () => {
-            cmsData.works.push({ title: "NEW WORK", artist: "ARTIST", year: "2026", videoId: "7KA1LaIy804", row: 1 });
-            renderCmsWorksList();
-            const container = document.getElementById('cms-items-container');
-            if (container) setTimeout(() => container.scrollTop = container.scrollHeight, 50);
-        });
-    }
-
-    if (saveCmsBtn) {
-        saveCmsBtn.addEventListener('click', () => {
-            const rrTitle = document.getElementById('cms-rr-title');
-            const rrId = document.getElementById('cms-rr-id');
-            const rrLink = document.getElementById('cms-rr-link');
-            if (rrTitle) cmsData.recentRelease.title = rrTitle.value;
-            if (rrId) cmsData.recentRelease.videoId = rrId.value;
-            if (rrLink) cmsData.recentRelease.link = rrLink.value;
-
-            const itemNodes = document.querySelectorAll('#cms-items-container > div');
-            cmsData.works = [];
-            itemNodes.forEach(node => {
-                cmsData.works.push({
-                    title: node.querySelector('.cms-title').value,
-                    artist: node.querySelector('.cms-artist').value,
-                    year: node.querySelector('.cms-year').value,
-                    videoId: node.querySelector('.cms-id').value,
-                    row: parseInt(node.querySelector('.cms-row').value)
-                });
-            });
-
-            localStorage.setItem('simbion_cms', JSON.stringify(cmsData));
-            renderRecentRelease();
-            renderSelectedWorks();
-            closeCmsModal();
-            setTimeout(() => window.location.reload(), 350); 
-        });
-    }
-
-    if (resetCmsBtn) {
-        resetCmsBtn.addEventListener('click', () => {
-            showConfirm("Reset Defaults", "Reset all items to default?", () => {
-                localStorage.removeItem('simbion_cms');
-                cmsData = JSON.parse(JSON.stringify(defaultCMS));
-                renderRecentRelease();
-                renderSelectedWorks();
-                closeCmsModal();
-                window.location.reload();
-            });
-        });
-    }
-
-    const resetScoresBtn = document.getElementById('cms-reset-scores');
-    if (resetScoresBtn) {
-        resetScoresBtn.addEventListener('click', () => {
-            showConfirm("Reset Highscores", "Clear local highscores data?", () => {
-                localStorage.removeItem('simbion_speedrun');
-                highScores = [];
-                renderLeaderboard();
-                showToast("Local highscores cleared!");
-            });
-        });
-    }
 
     // Lenis Smooth Scroll
     const lenis = new Lenis({
@@ -3351,7 +3128,7 @@ function startSimbionApp() {
 
             const isOverlayOpen = () => {
                 if (document.body.classList.contains('video-modal-open') || document.body.classList.contains('bts-lightbox-open')) return true;
-                const overlayIds = ['game-overlay', 'cms-modal', 'password-modal', 'custom-confirm-modal'];
+                const overlayIds = ['game-overlay'];
                 return overlayIds.some(id => {
                     const el = document.getElementById(id);
                     return el && !el.classList.contains('hidden') && !el.classList.contains('pointer-events-none');
