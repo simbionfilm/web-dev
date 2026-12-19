@@ -111,15 +111,25 @@ function startSimbionApp() {
     if (window.__simbionInitialized) return;
     window.__simbionInitialized = true;
 
-    // Register Service Worker for free instant local caching of 3D frames & assets
+    // Register Service Worker for free instant local caching of 3D frames & assets (production/preview only; skip dev host to prevent HTTP 429)
     if ('serviceWorker' in navigator) {
+        const isDevHost = /^localhost$|^127\.0\.0\.1$|^ais-dev-/.test(window.location.hostname);
         window.addEventListener('load', () => {
-            navigator.serviceWorker.register('/sw.js').then((reg) => {
-                reg.update();
-                console.log('[Simbion Cache Engine] ServiceWorker active for zero-latency asset caching:', reg.scope);
-            }).catch((err) => {
-                console.warn('[Simbion Cache Engine] ServiceWorker notice:', err);
-            });
+            if (isDevHost) {
+                if (typeof navigator.serviceWorker.getRegistrations === 'function') {
+                    navigator.serviceWorker.getRegistrations()
+                        .then((regs) => regs.forEach((r) => r.unregister().catch(() => {})))
+                        .catch(() => {});
+                }
+                return;
+            }
+            navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
+                .then((reg) => {
+                    console.log('[Simbion Cache Engine] ServiceWorker active for zero-latency asset caching:', reg.scope);
+                })
+                .catch((err) => {
+                    console.warn('[Simbion Cache Engine] ServiceWorker notice:', err);
+                });
         });
     }
 
@@ -3299,7 +3309,7 @@ function startSimbionApp() {
             scrollTrigger: { trigger: "#hero", start: "top top", end: "bottom top", scrub: isTouchScreen ? true : 1.2 }
         });
 
-        // Keep Hero anchored cleanly underneath (z-10) so #hero-video (z-20) slides upward covering it smoothly
+        // Solid curtain base: keep #hero (z-10) anchored while #hero-video (z-20) glides up covering it
         ScrollTrigger.create({
             trigger: "#hero",
             start: "top top",
@@ -3310,22 +3320,15 @@ function startSimbionApp() {
             invalidateOnRefresh: true
         });
 
-        // Gentle lock/pin for full-screen WebM video section (smooth, lightweight, no jarring stop)
-        ScrollTrigger.create({
+        // Solid curtain base: keep #hero-video (z-20) anchored while #about (z-30) glides up covering it
+        const heroVideoCurtainPin = ScrollTrigger.create({
             trigger: "#hero-video",
             start: "top top",
-            end: "+=35%",
+            end: "bottom top",
             pin: true,
-            pinSpacing: true,
+            pinSpacing: false,
             anticipatePin: 1,
-            invalidateOnRefresh: true,
-            snap: {
-                snapTo: [0, 1],
-                duration: { min: 0.45, max: 0.8 },
-                delay: 0.08,
-                ease: "power2.inOut",
-                inertia: false
-            }
+            invalidateOnRefresh: true
         });
 
         // Smooth lightweight playback control for WebM video when entering/leaving viewport
@@ -3351,30 +3354,180 @@ function startSimbionApp() {
             heroVideoObserver.observe(document.getElementById('hero-video') || heroLoopVideoEl);
         }
 
-        gsap.to('#hero-loop-video', {
-            yPercent: 20,
-            opacity: 0.35,
-            ease: "none",
-            scrollTrigger: { trigger: "#about", start: "top bottom", end: "top top", scrub: true }
-        });
+        // Reliable muted loop playback for About motion title video
+        const aboutMotionTitleEl = document.getElementById('about-motion-title');
+        if (aboutMotionTitleEl && aboutMotionTitleEl.tagName === 'VIDEO' && !window.__aboutMotionTitleBound) {
+            window.__aboutMotionTitleBound = true;
+            aboutMotionTitleEl.muted = true;
+            const tryPlayAboutTitle = () => {
+                const p = aboutMotionTitleEl.play();
+                if (p && typeof p.catch === 'function') p.catch(() => {});
+            };
+            tryPlayAboutTitle();
 
-        // Gentle lock/pin for About section (smooth glide, no preventDefault hard wall)
-        ScrollTrigger.create({
-            trigger: "#about",
-            start: "top top",
-            end: "+=35%",
-            pin: true,
-            pinSpacing: true,
-            anticipatePin: 1,
-            invalidateOnRefresh: true,
-            snap: {
-                snapTo: [0, 1],
-                duration: { min: 0.45, max: 0.8 },
-                delay: 0.08,
-                ease: "power2.inOut",
-                inertia: false
-            }
-        });
+            const aboutTitleObserver = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        tryPlayAboutTitle();
+                    } else {
+                        aboutMotionTitleEl.pause();
+                    }
+                });
+            }, { rootMargin: "200px" });
+            aboutTitleObserver.observe(document.getElementById('about') || aboutMotionTitleEl);
+        }
+
+        // Cinematic self-gliding fullpage transitions: Hero ⇄ Video ⇄ About ⇄ Selected Work
+        // Selected Work → The Soul → Statement → Contact remain 100% untouched & natural
+        if (!window.__introGlideBound) {
+            window.__introGlideBound = true;
+
+            let isIntroGliding = false;
+            let introGlideUnlockAt = 0;
+            let introGlideSafetyTimer = null;
+
+            const isOverlayOpen = () => {
+                if (document.body.classList.contains('video-modal-open')) return true;
+                const overlayIds = ['game-overlay', 'cms-modal', 'password-modal', 'custom-confirm-modal'];
+                return overlayIds.some(id => {
+                    const el = document.getElementById(id);
+                    return el && !el.classList.contains('hidden') && !el.classList.contains('pointer-events-none');
+                });
+            };
+
+            const getSectionDocTop = (id) => {
+                const el = document.getElementById(id);
+                if (!el) return null;
+                const target = (el.parentElement && el.parentElement.classList.contains('pin-spacer')) ? el.parentElement : el;
+                return Math.round(target.getBoundingClientRect().top + (window.scrollY || window.pageYOffset || 0));
+            };
+
+            const getIntroStops = () => {
+                const vh = window.innerHeight || 1;
+                const stopHero = 0;
+                const stopVideo = (heroVideoCurtainPin && typeof heroVideoCurtainPin.start === 'number')
+                    ? Math.round(heroVideoCurtainPin.start)
+                    : Math.round(vh);
+                const aboutTop = getSectionDocTop('about');
+                const stopAbout = aboutTop !== null ? aboutTop : Math.round(vh * 2);
+
+                const swPin = ScrollTrigger.getAll().find(st => st.trigger && st.trigger.id === 'selected-work' && st.vars && st.vars.pin);
+                const swTop = (swPin && typeof swPin.start === 'number')
+                    ? Math.round(swPin.start)
+                    : getSectionDocTop('selected-work');
+                const stopSelected = swTop !== null ? swTop : Math.round(vh * 3);
+
+                return [stopHero, stopVideo, stopAbout, stopSelected];
+            };
+
+            const glideToStop = (targetY) => {
+                isIntroGliding = true;
+                introGlideUnlockAt = Date.now() + 1300;
+                if (introGlideSafetyTimer) clearTimeout(introGlideSafetyTimer);
+                introGlideSafetyTimer = setTimeout(() => {
+                    isIntroGliding = false;
+                    introGlideUnlockAt = Date.now() + 160;
+                }, 1250);
+
+                if (window.lenis && typeof window.lenis.scrollTo === 'function') {
+                    window.lenis.scrollTo(targetY, {
+                        duration: 1.05,
+                        easing: (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
+                        lock: true,
+                        onComplete: () => {
+                            if (introGlideSafetyTimer) clearTimeout(introGlideSafetyTimer);
+                            isIntroGliding = false;
+                            introGlideUnlockAt = Date.now() + 180;
+                        }
+                    });
+                } else {
+                    window.scrollTo({ top: targetY, behavior: 'smooth' });
+                }
+            };
+
+            const handleIntroScrollStep = (direction) => {
+                const stops = getIntroStops();
+                const stopSelected = stops[3];
+                const curY = window.scrollY || window.pageYOffset || 0;
+
+                // Allow normal scrolling freely inside/past Selected Work
+                if (curY > stopSelected + 18) return false;
+                if (curY >= stopSelected - 18 && direction > 0) return false;
+
+                let targetY = null;
+                if (direction > 0) {
+                    for (let i = 0; i < stops.length; i++) {
+                        if (stops[i] > curY + 24) {
+                            targetY = stops[i];
+                            break;
+                        }
+                    }
+                } else {
+                    for (let i = stops.length - 1; i >= 0; i--) {
+                        if (stops[i] < curY - 24) {
+                            targetY = stops[i];
+                            break;
+                        }
+                    }
+                }
+
+                if (targetY === null) return false;
+                glideToStop(targetY);
+                return true;
+            };
+
+            window.addEventListener('wheel', (e) => {
+                if (isOverlayOpen()) return;
+                if (isIntroGliding) {
+                    e.preventDefault();
+                    return;
+                }
+                const now = Date.now();
+                if (now < introGlideUnlockAt) {
+                    const curY = window.scrollY || window.pageYOffset || 0;
+                    const stopSelected = getIntroStops()[3];
+                    if (curY <= stopSelected + 18 && Math.abs(e.deltaY) < 60) {
+                        e.preventDefault();
+                    }
+                    return;
+                }
+                if (Math.abs(e.deltaY) < 6) return;
+                if (handleIntroScrollStep(e.deltaY > 0 ? 1 : -1)) {
+                    e.preventDefault();
+                }
+            }, { passive: false });
+
+            let introTouchStartY = null;
+            window.addEventListener('touchstart', (e) => {
+                if (e.touches && e.touches.length === 1) {
+                    introTouchStartY = e.touches[0].clientY;
+                }
+            }, { passive: true });
+
+            window.addEventListener('touchmove', (e) => {
+                if (introTouchStartY === null || !e.touches || e.touches.length !== 1) return;
+                if (isOverlayOpen()) return;
+                if (isIntroGliding) {
+                    e.preventDefault();
+                    return;
+                }
+                const deltaY = introTouchStartY - e.touches[0].clientY;
+                if (Math.abs(deltaY) < 22) return;
+                const now = Date.now();
+                if (now < introGlideUnlockAt) {
+                    e.preventDefault();
+                    return;
+                }
+                if (handleIntroScrollStep(deltaY > 0 ? 1 : -1)) {
+                    introTouchStartY = null;
+                    e.preventDefault();
+                }
+            }, { passive: false });
+
+            window.addEventListener('touchend', () => {
+                introTouchStartY = null;
+            }, { passive: true });
+        }
 
         const statementSection = document.querySelector('#statement') || document.querySelector('#project-fit');
         if (statementSection) {
@@ -3575,10 +3728,12 @@ function startSimbionApp() {
             );
         });
         
-        gsap.to('.reveal-quote', {
-            scrollTrigger: { trigger: '.reveal-quote', start: "top 90%" },
-            y: 0, opacity: 1, duration: 1.5, ease: "expo.out", delay: 0.5
-        });
+        if (document.querySelector('.reveal-quote')) {
+            gsap.to('.reveal-quote', {
+                scrollTrigger: { trigger: '.reveal-quote', start: "top 90%" },
+                y: 0, opacity: 1, duration: 1.5, ease: "expo.out", delay: 0.5
+            });
+        }
     }
 
     function initGalleryInteractions() {

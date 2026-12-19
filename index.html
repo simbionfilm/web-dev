@@ -893,9 +893,21 @@
         ></video>
     </section>
     <!-- About Section with its own 3D Canvas (replaces old We Are What We've Made position) -->
-    <section id="about" class="relative w-full min-h-[100dvh] py-20 md:py-28 bg-darkBg text-lightText flex flex-col justify-center items-center px-6 sm:px-12 md:px-16 lg:px-24 z-30 overflow-hidden">
+    <section id="about" class="relative w-full min-h-[100dvh] py-12 sm:py-14 md:py-16 bg-darkBg text-lightText flex flex-col justify-center items-center px-6 sm:px-12 md:px-16 lg:px-24 z-30 overflow-hidden">
         <div class="relative w-full max-w-[94vw] sm:max-w-[88vw] md:max-w-[82vw] lg:max-w-[1100px] xl:max-w-[1200px] mx-auto my-auto flex flex-col items-center justify-center z-30">
-            <div id="about-desc-text" class="interactive-el text-[16px] sm:text-[19px] md:text-[22px] lg:text-[25px] xl:text-[28px] font-bold uppercase tracking-tight text-lightText leading-relaxed md:leading-[1.38] cursor-default text-justify [text-align-last:justify] relative w-full">
+            <div class="w-[234px] sm:w-[273px] md:w-[306px] lg:w-[338px] aspect-[1080/200] overflow-hidden flex items-center justify-center shrink-0 mb-5 sm:mb-6 md:mb-7 pointer-events-none select-none">
+                <video
+                    id="about-motion-title"
+                    src="https://emjwdjdzbatvzljsouav.supabase.co/storage/v1/object/public/web%20asset/video/simbion.webm"
+                    class="w-full aspect-square shrink-0 object-contain pointer-events-none select-none will-change-transform transform-gpu"
+                    autoplay
+                    loop
+                    muted
+                    playsinline
+                    preload="auto"
+                ></video>
+            </div>
+            <div id="about-desc-text" class="interactive-el text-[15px] sm:text-[17px] md:text-[20px] lg:text-[22px] xl:text-[25px] font-bold uppercase tracking-tight text-lightText leading-relaxed md:leading-[1.36] cursor-default text-justify [text-align-last:justify] relative z-10 w-full">
                 <p class="about-p">
                     SIMBION IS AN INDEPENDENT FILMMAKING BOUTIQUE BASED IN SOUTH JAKARTA, INDONESIA. WE ARE A MULTIDISCIPLINARY COLLECTIVE OF PASSIONATE FILMMAKERS, BROUGHT TOGETHER BY A SHARED LOVE FOR THE CRAFT AND A BELIEF IN MAKING WORK THAT FEELS HONEST AND DISTINCTIVE. OUR WORK MOVES ACROSS FILM, MUSIC VIDEO, FASHION, ART, AND VISUAL CULTURE, BRINGING DIFFERENT PERSPECTIVES AND DISCIPLINES INTO THE SAME FRAME. EVERY STORY TAKES US SOMEWHERE DIFFERENT. THROUGH THE PEOPLE WE MEET, THE PLACES WE GO, AND THE IDEAS WE CHASE, EACH PROJECT BECOMES PART OF A LARGER JOURNEY THAT CONTINUES TO SHAPE WHO WE ARE AS FILMMAKERS.
                 </p>
@@ -964,10 +976,9 @@
     <section id="contact" class="relative w-full h-[100dvh] bg-darkBg flex flex-col justify-between px-4 md:px-12 py-16 z-[60]">
         <div class="relative z-10 flex flex-col items-center text-center w-full my-auto">
             <div class="flex flex-col w-full font-bold leading-[0.9] tracking-tighter">
-                <div class="clip-mask w-full flex justify-center"><div class="velocity-line contact-title-line block uppercase text-[12vw] md:text-[9vw] text-lightText interactive-el hover-text-fx" data-text="READY TO"></div></div>
-                <div class="clip-mask w-full flex justify-center"><div class="velocity-line contact-title-line block uppercase text-[12vw] md:text-[9vw] text-lightText interactive-el hover-text-fx" data-text="ROLL?"></div></div>
+                <div class="clip-mask w-full flex justify-center"><div class="velocity-line contact-title-line block uppercase text-[8vw] sm:text-[7vw] md:text-[5.8vw] lg:text-[5.2vw] text-lightText interactive-el hover-text-fx" data-text="READY TO"></div></div>
+                <div class="clip-mask w-full flex justify-center"><div class="velocity-line contact-title-line block uppercase text-[8vw] sm:text-[7vw] md:text-[5.8vw] lg:text-[5.2vw] text-lightText interactive-el hover-text-fx" data-text="ROLL?"></div></div>
             </div>
-            <p class="text-[10px] md:text-sm tracking-[0.2em] md:tracking-[0.3em] text-lightText/70 opacity-0 transform translate-y-4 reveal-quote mt-10 interactive-el hover-text-fx font-mono">( Guess we ll see you at the first PPM )</p>
         </div>
         <div id="footer-bottom" class="w-full px-4 md:px-8 flex flex-col md:flex-row justify-between items-center gap-6 z-10 text-[10px] tracking-[0.15em] text-mutedText font-mono uppercase">
             <div class="flex gap-8"><a href="https://mail.google.com/mail/?view=cm&fs=1&to=play@simbionfilm.com" target="_blank" rel="noopener noreferrer" class="interactive-el hover-text-fx text-lightText hover:text-simbionBlue">play@simbionfilm.com</a></div>
@@ -979,7 +990,7 @@
         </div>
     </section>
     <div id="root"></div>
-    <script type="module" src="./src/simbionApp.js?v=5.12"></script>
+    <script type="module" src="./src/simbionApp.js?v=5.17"></script>
     <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>
