@@ -3096,6 +3096,15 @@ function startSimbionApp() {
 
             let cursorIdx = 0;
             const pinCards = [];
+            let btsRefreshTimer = null;
+            const scheduleBtsScrollRefresh = () => {
+                if (!window.ScrollTrigger) return;
+                clearTimeout(btsRefreshTimer);
+                btsRefreshTimer = setTimeout(() => {
+                    ScrollTrigger.refresh();
+                }, 120);
+            };
+
             rowConfig.forEach((rowMeta, rowIdx) => {
                 const rowEl = document.createElement('div');
                 rowEl.className = 'bts-pin-row flex flex-wrap items-center justify-center gap-y-4 sm:gap-y-0';
@@ -3142,14 +3151,16 @@ function startSimbionApp() {
                     paper.className = 'bts-pin-paper';
 
                     const img = document.createElement('img');
-                    img.src = photo.primary;
                     img.alt = `BTS ${photo.index}`;
-                    img.loading = 'lazy';
+                    img.loading = 'eager';
                     img.decoding = 'async';
+                    img.addEventListener('load', scheduleBtsScrollRefresh, { once: true });
                     img.onerror = () => {
-                        img.onerror = null;
+                        img.onerror = () => scheduleBtsScrollRefresh();
                         img.src = photo.fallback;
                     };
+                    img.src = photo.primary;
+                    if (img.complete) scheduleBtsScrollRefresh();
 
                     paper.appendChild(img);
                     card.appendChild(tape);
@@ -3164,6 +3175,7 @@ function startSimbionApp() {
 
                 btsPinWall.appendChild(rowEl);
             });
+            scheduleBtsScrollRefresh();
 
             // Desktop hover pendulum physics: tape stays anchored, neighboring photos swing around their top hinge
             const resetPendulumSwing = () => {
@@ -3668,6 +3680,21 @@ function startSimbionApp() {
                 }
             }
         });
+
+        // Solid curtain base: keep #statement (z-[48]) anchored while #contact (z-[60]) glides up covering it
+        if (statementSection) {
+            ScrollTrigger.create({
+                id: "statementCurtainPin",
+                trigger: statementSection,
+                start: "top top",
+                end: "bottom top",
+                pin: true,
+                pinSpacing: false,
+                anticipatePin: 1,
+                invalidateOnRefresh: true,
+                refreshPriority: -1
+            });
+        }
 
         gsap.utils.toArray('.contact-title-line').forEach(line => {
             gsap.fromTo(line,
