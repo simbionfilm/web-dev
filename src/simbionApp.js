@@ -664,7 +664,7 @@ function startSimbionApp() {
         const statementCanvas = document.getElementById('statement-3d-canvas');
         const statementSection = document.getElementById('statement');
 
-        if (!aboutCanvas || !aboutSection || !weAreCanvas || !weAreSection || !window.gsap) return;
+        if (!window.gsap || (!aboutCanvas && !weAreCanvas && !statementCanvas)) return;
 
         const supabaseBaseUrl = "https://emjwdjdzbatvzljsouav.supabase.co/storage/v1/object/public/web%20asset/3d%20glass/";
         const totalFrames = 244;
@@ -944,9 +944,9 @@ function startSimbionApp() {
             });
         }, { rootMargin: "250px" });
 
-        visibilityObserver.observe(aboutSection);
-        visibilityObserver.observe(weAreSection);
-        if (statementSection) visibilityObserver.observe(statementSection);
+        if (aboutSection && aboutCanvas) visibilityObserver.observe(aboutSection);
+        if (weAreSection && weAreCanvas) visibilityObserver.observe(weAreSection);
+        if (statementSection && statementCanvas) visibilityObserver.observe(statementSection);
 
         // Configure GSAP ScrollTrigger for iOS Safari address bar resize immunity
         if (window.ScrollTrigger) {
@@ -959,12 +959,12 @@ function startSimbionApp() {
         // ==========================================
         // 1. CANVAS 1: ABOUT SECTION
         // ==========================================
-        const ctxAbout = aboutCanvas.getContext('2d', canvasContextOptions);
+        const ctxAbout = aboutCanvas ? aboutCanvas.getContext('2d', canvasContextOptions) : null;
         let aboutWidth = window.innerWidth;
         let aboutHeight = window.innerHeight;
 
         function resizeAbout() {
-            if (!ctxAbout) return;
+            if (!ctxAbout || !aboutCanvas || !aboutSection) return;
             const dpr = Math.min(window.devicePixelRatio || 1, window.innerWidth < 768 ? 1.5 : 2.0);
             
             aboutWidth = aboutSection.clientWidth || window.innerWidth;
@@ -1018,35 +1018,37 @@ function startSimbionApp() {
             ctxAbout.restore();
         }
 
-        resizeAbout();
+        if (aboutCanvas && aboutSection) {
+            resizeAbout();
 
-        ScrollTrigger.create({
-            trigger: "#about",
-            start: "top bottom",
-            end: "bottom top",
-            scrub: isTouchDevice ? true : 0.6,
-            onUpdate: (self) => {
-                isAboutVisible = true;
-                aboutFrameIdx = (window.sequenceTotalFrames - 1) * self.progress;
-                aboutProgress = self.progress;
-                aboutDirty = true;
-                requestRender();
+            ScrollTrigger.create({
+                trigger: "#about",
+                start: "top bottom",
+                end: "bottom top",
+                scrub: isTouchDevice ? true : 0.6,
+                onUpdate: (self) => {
+                    isAboutVisible = true;
+                    aboutFrameIdx = (window.sequenceTotalFrames - 1) * self.progress;
+                    aboutProgress = self.progress;
+                    aboutDirty = true;
+                    requestRender();
 
-                // Predictive 10+ frames caching in scroll direction
-                const currentFrameNumber = Math.round(aboutFrameIdx) + 1;
-                preloadUpcomingFrames(currentFrameNumber, self.direction || 1, 10, self.getVelocity ? self.getVelocity() : 0);
-            }
-        });
+                    // Predictive 10+ frames caching in scroll direction
+                    const currentFrameNumber = Math.round(aboutFrameIdx) + 1;
+                    preloadUpcomingFrames(currentFrameNumber, self.direction || 1, 10, self.getVelocity ? self.getVelocity() : 0);
+                }
+            });
+        }
 
         // ==========================================
         // 2. CANVAS 2: WE ARE WHAT WE'VE MADE SECTION
         // ==========================================
-        const ctxWeAre = weAreCanvas.getContext('2d', canvasContextOptions);
+        const ctxWeAre = weAreCanvas ? weAreCanvas.getContext('2d', canvasContextOptions) : null;
         let weAreWidth = window.innerWidth;
         let weAreHeight = window.innerHeight;
 
         function resizeWeAre() {
-            if (!ctxWeAre) return;
+            if (!ctxWeAre || !weAreCanvas || !weAreSection) return;
             const dpr = Math.min(window.devicePixelRatio || 1, window.innerWidth < 768 ? 1.5 : 2.0);
             weAreWidth = weAreSection.clientWidth || window.innerWidth;
             weAreHeight = weAreSection.clientHeight || window.innerHeight;
@@ -1100,29 +1102,31 @@ function startSimbionApp() {
             ctxWeAre.restore();
         }
 
-        resizeWeAre();
+        if (weAreCanvas && weAreSection) {
+            resizeWeAre();
 
-        ScrollTrigger.create({
-            trigger: "#we-are-made",
-            start: "top bottom",
-            end: "bottom top",
-            scrub: isTouchDevice ? 0.18 : 0.6,
-            onUpdate: (self) => {
-                isWeAreVisible = true;
-                const p = self.progress;
-                weAreFrameIdx = (p <= 0.5)
-                    ? (window.sequenceTotalFrames - 1) * (p / 0.5)
-                    : (window.sequenceTotalFrames - 1) * (1 - ((p - 0.5) / 0.5));
-                weAreProgress = p;
-                weAreDirty = true;
-                requestRender();
+            ScrollTrigger.create({
+                trigger: "#we-are-made",
+                start: "top bottom",
+                end: "bottom top",
+                scrub: isTouchDevice ? 0.18 : 0.6,
+                onUpdate: (self) => {
+                    isWeAreVisible = true;
+                    const p = self.progress;
+                    weAreFrameIdx = (p <= 0.5)
+                        ? (window.sequenceTotalFrames - 1) * (p / 0.5)
+                        : (window.sequenceTotalFrames - 1) * (1 - ((p - 0.5) / 0.5));
+                    weAreProgress = p;
+                    weAreDirty = true;
+                    requestRender();
 
-                // Predictive 10+ frames caching taking into account ping-pong direction
-                const currentFrameNumber = Math.round(weAreFrameIdx) + 1;
-                const effectiveDirection = (p <= 0.5) ? (self.direction || 1) : -(self.direction || 1);
-                preloadUpcomingFrames(currentFrameNumber, effectiveDirection, 10, self.getVelocity ? self.getVelocity() : 0);
-            }
-        });
+                    // Predictive 10+ frames caching taking into account ping-pong direction
+                    const currentFrameNumber = Math.round(weAreFrameIdx) + 1;
+                    const effectiveDirection = (p <= 0.5) ? (self.direction || 1) : -(self.direction || 1);
+                    preloadUpcomingFrames(currentFrameNumber, effectiveDirection, 10, self.getVelocity ? self.getVelocity() : 0);
+                }
+            });
+        }
 
         // ==========================================
         // 3. CANVAS 3: STATEMENT SECTION
@@ -1241,9 +1245,9 @@ function startSimbionApp() {
             lastWinW = curW;
             lastWinH = curH;
 
-            resizeAbout();
-            resizeWeAre();
-            if (statementCanvas) resizeStatement();
+            if (aboutCanvas && aboutSection) resizeAbout();
+            if (weAreCanvas && weAreSection) resizeWeAre();
+            if (statementCanvas && statementSection) resizeStatement();
         }, { passive: true });
 
         // Initial render
@@ -3295,21 +3299,81 @@ function startSimbionApp() {
             scrollTrigger: { trigger: "#hero", start: "top top", end: "bottom top", scrub: isTouchScreen ? true : 1.2 }
         });
 
-        // Hero exit pushdown is exclusively for Desktop PC with mouse wheel (preserves Desktop V2, eliminates tablet/mobile jank)
-        if (!isTouchScreen) {
-            gsap.to('#hero', {
-                yPercent: 100,
-                opacity: 0,
-                ease: "none",
-                scrollTrigger: { trigger: "#hero", start: "top top", end: "bottom top", scrub: true }
-            });
+        // Keep Hero anchored cleanly underneath (z-10) so #hero-video (z-20) slides upward covering it smoothly
+        ScrollTrigger.create({
+            trigger: "#hero",
+            start: "top top",
+            end: "bottom top",
+            pin: true,
+            pinSpacing: false,
+            anticipatePin: 1,
+            invalidateOnRefresh: true
+        });
+
+        // Gentle lock/pin for full-screen WebM video section (smooth, lightweight, no jarring stop)
+        ScrollTrigger.create({
+            trigger: "#hero-video",
+            start: "top top",
+            end: "+=35%",
+            pin: true,
+            pinSpacing: true,
+            anticipatePin: 1,
+            invalidateOnRefresh: true,
+            snap: {
+                snapTo: [0, 1],
+                duration: { min: 0.45, max: 0.8 },
+                delay: 0.08,
+                ease: "power2.inOut",
+                inertia: false
+            }
+        });
+
+        // Smooth lightweight playback control for WebM video when entering/leaving viewport
+        const heroLoopVideoEl = document.getElementById('hero-loop-video');
+        if (heroLoopVideoEl && heroLoopVideoEl.tagName === 'VIDEO' && !window.__heroVideoObserverBound) {
+            window.__heroVideoObserverBound = true;
+            heroLoopVideoEl.muted = true;
+            const tryPlayHeroVideo = () => {
+                const p = heroLoopVideoEl.play();
+                if (p && typeof p.catch === 'function') p.catch(() => {});
+            };
+            tryPlayHeroVideo();
+
+            const heroVideoObserver = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        tryPlayHeroVideo();
+                    } else {
+                        heroLoopVideoEl.pause();
+                    }
+                });
+            }, { rootMargin: "200px" });
+            heroVideoObserver.observe(document.getElementById('hero-video') || heroLoopVideoEl);
         }
 
-        gsap.to('#about', {
-            yPercent: 30,
-            opacity: 0.3,
+        gsap.to('#hero-loop-video', {
+            yPercent: 20,
+            opacity: 0.35,
             ease: "none",
-            scrollTrigger: { trigger: "#we-are-made", start: "top bottom", end: "top top", scrub: true }
+            scrollTrigger: { trigger: "#about", start: "top bottom", end: "top top", scrub: true }
+        });
+
+        // Gentle lock/pin for About section (smooth glide, no preventDefault hard wall)
+        ScrollTrigger.create({
+            trigger: "#about",
+            start: "top top",
+            end: "+=35%",
+            pin: true,
+            pinSpacing: true,
+            anticipatePin: 1,
+            invalidateOnRefresh: true,
+            snap: {
+                snapTo: [0, 1],
+                duration: { min: 0.45, max: 0.8 },
+                delay: 0.08,
+                ease: "power2.inOut",
+                inertia: false
+            }
         });
 
         const statementSection = document.querySelector('#statement') || document.querySelector('#project-fit');
