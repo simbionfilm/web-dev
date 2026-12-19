@@ -3681,30 +3681,26 @@ function startSimbionApp() {
             }
         });
 
-        // Solid curtain base: keep #statement (z-[48]) anchored while #contact (z-[60]) glides up covering it
-        if (statementSection) {
-            ScrollTrigger.create({
-                id: "statementCurtainPin",
-                trigger: statementSection,
-                start: "top top",
-                end: "bottom top",
-                pin: true,
-                pinSpacing: false,
-                anticipatePin: 1,
-                invalidateOnRefresh: true,
-                refreshPriority: -1
-            });
-        }
-
-        gsap.utils.toArray('.contact-title-line').forEach(line => {
-            gsap.fromTo(line,
-                { y: "110%", filter: "blur(10px)", scale: 1.2 },
+        // Scroll-scrubbed zoom-in for READY TO ROLL? (section flows naturally below #statement)
+        const contactTitleZoom = document.getElementById('contact-title-zoom');
+        if (contactTitleZoom) {
+            gsap.fromTo(contactTitleZoom,
+                { scale: 0.45, opacity: 0.25 },
                 {
-                    scrollTrigger: { trigger: "#contact", start: "top 75%" },
-                    y: "0%", filter: "blur(0px)", scale: 1, duration: 1.5, ease: "power4.out", stagger: 0.1
+                    scale: 1,
+                    opacity: 1,
+                    ease: "power1.out",
+                    force3D: true,
+                    scrollTrigger: {
+                        trigger: "#contact",
+                        start: "top 95%",
+                        end: "top 8%",
+                        scrub: isTouchDevice ? 0.2 : 0.55,
+                        invalidateOnRefresh: true
+                    }
                 }
             );
-        });
+        }
         
         if (document.querySelector('.reveal-quote')) {
             gsap.to('.reveal-quote', {
