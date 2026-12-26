@@ -1,21 +1,7 @@
 import './equipmentData.js';
 import { createSelectedWorksWave3D } from './selectedWorksWave3D.js';
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-import { 
-    initializeFirestore, 
-    getFirestore, 
-    collection, 
-    addDoc, 
-    query, 
-    orderBy, 
-    limit, 
-    onSnapshot, 
-    serverTimestamp,
-    doc,
-    getDocFromServer 
-} from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
-// Firebase initialization
+// Firebase initialization (loaded dynamically so blocked/slow CDN never stalls page boot)
 const firebaseConfig = {
     apiKey: "AIzaSyACpOCzUysavBGJgdV1fkvJsjU0sbSMlKQ",
     authDomain: "gen-lang-client-0507056686.firebaseapp.com",
@@ -27,25 +13,8 @@ const firebaseConfig = {
 
 let app = null;
 let db = null;
+let firestoreFns = null;
 const dbId = "ai-studio-animatedtypograp-bb4e58ac-f74f-4c09-8dd7-ba4232addc13";
-
-try {
-    app = initializeApp(firebaseConfig);
-    try {
-        db = initializeFirestore(app, {
-            experimentalAutoDetectLongPolling: true,
-            useFetchStreams: false
-        }, dbId);
-    } catch {
-        try {
-            db = getFirestore(app, dbId);
-        } catch {
-            db = getFirestore(app);
-        }
-    }
-} catch (err) {
-    console.warn("Firebase initialization notice:", err);
-}
 
 window.globalHighScores = [];
 window.isFirebaseReady = false;
@@ -68,37 +37,64 @@ function handleFirestoreError(error, operationType, path) {
     }
 }
 
-if (db) {
+async function initFirebaseAsync() {
     try {
-        const q = query(collection(db, "highscores"), orderBy("time", "asc"), limit(10));
-        onSnapshot(q, (snapshot) => {
-            const list = [];
-            snapshot.forEach((doc) => {
-                const data = doc.data();
-                if (data && typeof data.name === 'string' && typeof data.time === 'number') {
-                    list.push({ name: data.name, time: data.time });
-                }
-            });
-            window.globalHighScores = list;
-            window.isFirebaseReady = true;
-            if (typeof window.renderLeaderboard === 'function') {
-                window.renderLeaderboard();
+        const [appMod, fsMod] = await Promise.all([
+            import(/* @vite-ignore */ "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js"),
+            import(/* @vite-ignore */ "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js")
+        ]);
+        firestoreFns = fsMod;
+        app = appMod.initializeApp(firebaseConfig);
+        try {
+            db = fsMod.initializeFirestore(app, {
+                experimentalAutoDetectLongPolling: true,
+                useFetchStreams: false
+            }, dbId);
+        } catch {
+            try {
+                db = fsMod.getFirestore(app, dbId);
+            } catch {
+                db = fsMod.getFirestore(app);
             }
-        }, (error) => {
-            handleFirestoreError(error, 'list', 'highscores');
-        });
-    } catch (e) {
-        handleFirestoreError(e, 'list', 'highscores');
+        }
+
+        if (db) {
+            const q = fsMod.query(
+                fsMod.collection(db, "highscores"),
+                fsMod.orderBy("time", "asc"),
+                fsMod.limit(10)
+            );
+            fsMod.onSnapshot(q, (snapshot) => {
+                const list = [];
+                snapshot.forEach((docSnap) => {
+                    const data = docSnap.data();
+                    if (data && typeof data.name === 'string' && typeof data.time === 'number') {
+                        list.push({ name: data.name, time: data.time });
+                    }
+                });
+                window.globalHighScores = list;
+                window.isFirebaseReady = true;
+                if (typeof window.renderLeaderboard === 'function') {
+                    window.renderLeaderboard();
+                }
+            }, (error) => {
+                handleFirestoreError(error, 'list', 'highscores');
+            });
+        }
+    } catch (err) {
+        console.warn("Firebase initialization notice:", err);
     }
 }
 
+initFirebaseAsync();
+
 window.submitScoreToFirebase = async function(name, time) {
-    if (!db) return false;
+    if (!db || !firestoreFns) return false;
     try {
-        await addDoc(collection(db, "highscores"), {
+        await firestoreFns.addDoc(firestoreFns.collection(db, "highscores"), {
             name: name,
             time: time,
-            createdAt: serverTimestamp()
+            createdAt: firestoreFns.serverTimestamp()
         });
         return true;
     } catch (err) {
@@ -111,7 +107,7 @@ function startSimbionApp() {
 
     if (window.__simbionInitialized) return;
     window.__simbionInitialized = true;
-    window.__simbionVersion = '5.65';
+    window.__simbionVersion = '5.66';
 
     // Register Service Worker for free instant local caching of 3D frames & assets (production/preview only; skip dev host to prevent HTTP 429)
     if ('serviceWorker' in navigator) {

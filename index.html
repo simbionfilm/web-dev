@@ -825,6 +825,19 @@
             </div>
         </div>
     </div>
+    <script>
+      setTimeout(function () {
+        var el = document.getElementById('fake-loader');
+        if (!el) return;
+        el.style.transition = 'transform 0.8s ease-in-out, opacity 0.8s ease-in-out';
+        el.style.transform = 'translateY(-100%)';
+        el.style.opacity = '0';
+        el.style.pointerEvents = 'none';
+        setTimeout(function () {
+          if (el && el.parentNode) el.parentNode.removeChild(el);
+        }, 900);
+      }, 6500);
+    </script>
     <div class="custom-cursor" id="custom-cursor" data-label="WATCH"></div>
     
     <!-- Left Scroll Indicator (Hidden on mobile phones, active on Tablet/iPad & Desktop) -->
@@ -1038,7 +1051,7 @@
         </div>
     </section>
     <div id="root"></div>
-    <script type="module" src="./src/simbionApp.js?v=5.65"></script>
+    <script type="module" src="./src/simbionApp.js?v=5.66"></script>
     <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>
