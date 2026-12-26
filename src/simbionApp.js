@@ -107,7 +107,7 @@ function startSimbionApp() {
 
     if (window.__simbionInitialized) return;
     window.__simbionInitialized = true;
-    window.__simbionVersion = '5.66';
+    window.__simbionVersion = '5.68';
 
     // Register Service Worker for free instant local caching of 3D frames & assets (production/preview only; skip dev host to prevent HTTP 429)
     if ('serviceWorker' in navigator) {
@@ -1329,43 +1329,55 @@ function startSimbionApp() {
         window.simbionOrderedWorksCount = orderedWorks.length;
 
         if (window.simbionWave3D && typeof window.simbionWave3D.dispose === 'function') {
-            window.simbionWave3D.dispose();
+            try {
+                window.simbionWave3D.dispose();
+            } catch (err) {
+                console.warn('[SelectedWorksWave3D] Dispose notice:', err);
+            }
             window.simbionWave3D = null;
         }
 
         if (mountEl && sectionEl) {
-            window.simbionWave3D = createSelectedWorksWave3D({
-                mountEl,
-                sectionEl,
-                works: orderedWorks,
-                onSelectVideo: (item) => {
-                    if (item && item.videoId) openVideoModalById(item.videoId);
-                },
-                onHoverChange: (hoveredCase) => {
-                    if (isDesktop && cursor) {
-                        const isHovered = Boolean(hoveredCase);
-                        if (isHovered) {
-                            cursor.setAttribute('data-label', 'WATCH');
-                        } else {
-                            cursor.removeAttribute('data-label');
+            try {
+                window.simbionWave3D = createSelectedWorksWave3D({
+                    mountEl,
+                    sectionEl,
+                    works: orderedWorks,
+                    onSelectVideo: (item) => {
+                        if (item && item.videoId) openVideoModalById(item.videoId);
+                    },
+                    onHoverChange: (hoveredCase) => {
+                        if (isDesktop && cursor) {
+                            const isHovered = Boolean(hoveredCase);
+                            const currentlyHovered = cursor.classList.contains('cursor-hover-active');
+                            if (isHovered !== currentlyHovered) {
+                                if (isHovered) {
+                                    cursor.setAttribute('data-label', 'WATCH');
+                                } else {
+                                    cursor.removeAttribute('data-label');
+                                }
+                                cursor.classList.toggle('cursor-hover-active', isHovered);
+                            }
                         }
-                        cursor.classList.toggle('cursor-hover-active', isHovered);
+                    },
+                    onFocusChange: (focusedCase, idx, total, hasVisibleFocus) => {
+                        if (hudEl) {
+                            hudEl.classList.toggle('opacity-100', Boolean(hasVisibleFocus));
+                            hudEl.classList.toggle('opacity-0', !hasVisibleFocus);
+                        }
+                        if (titleHudEl && focusedCase) {
+                            const yearTag = focusedCase.year ? ` — ${focusedCase.year}` : '';
+                            titleHudEl.textContent = `${focusedCase.title}${yearTag}`;
+                        }
+                        if (counterHudEl && idx >= 0) {
+                            counterHudEl.textContent = `${String(idx + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
+                        }
                     }
-                },
-                onFocusChange: (focusedCase, idx, total, hasVisibleFocus) => {
-                    if (hudEl) {
-                        hudEl.classList.toggle('opacity-100', Boolean(hasVisibleFocus));
-                        hudEl.classList.toggle('opacity-0', !hasVisibleFocus);
-                    }
-                    if (titleHudEl && focusedCase) {
-                        const yearTag = focusedCase.year ? ` — ${focusedCase.year}` : '';
-                        titleHudEl.textContent = `${focusedCase.title}${yearTag}`;
-                    }
-                    if (counterHudEl && idx >= 0) {
-                        counterHudEl.textContent = `${String(idx + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
-                    }
-                }
-            });
+                });
+            } catch (err) {
+                console.warn('[SelectedWorksWave3D] Initialization failed; continuing app startup:', err);
+                window.simbionWave3D = null;
+            }
         }
 
         initVideoTriggers();

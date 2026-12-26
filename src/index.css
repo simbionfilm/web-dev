@@ -1,1 +1,14 @@
 @import "tailwindcss";
+
+@theme {
+  --color-black: #0a0a0a;
+  --color-white: #dedede;
+  --color-simbionBlue: #000AC2;
+  --color-darkBg: #0a0a0a;
+  --color-lightText: #dedede;
+  --color-mutedText: #888888;
+  --color-borderGray: #222222;
+  --font-sans: "Google Sans Flex", "Google Sans", sans-serif;
+  --font-display: "Google Sans Flex", "Google Sans", sans-serif;
+  --font-mono: "Google Sans Flex", "Google Sans", monospace;
+}
