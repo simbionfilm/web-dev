@@ -1,4 +1,5 @@
 import './equipmentData.js';
+import { createSelectedWorksWave3D } from './selectedWorksWave3D.js';
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import { 
     initializeFirestore, 
@@ -110,6 +111,7 @@ function startSimbionApp() {
 
     if (window.__simbionInitialized) return;
     window.__simbionInitialized = true;
+    window.__simbionVersion = '5.60';
 
     // Register Service Worker for free instant local caching of 3D frames & assets (production/preview only; skip dev host to prevent HTTP 429)
     if ('serviceWorker' in navigator) {
@@ -486,179 +488,6 @@ function startSimbionApp() {
                 }
             });
             if (tween.scrollTrigger) para._statementTriggers.push(tween.scrollTrigger);
-        });
-    }
-
-    // Crazy 3D Character Physics for "WE ARE WHAT WE'VE MADE"
-    function initWeAreCrazy() {
-        const section = document.getElementById('we-are-made');
-        if (!section || !window.gsap) return;
-
-        const words = section.querySelectorAll('.we-are-word');
-        words.forEach(wordEl => {
-            if (!wordEl.dataset.originalText) {
-                wordEl.dataset.originalText = wordEl.textContent.trim();
-            }
-            const text = wordEl.dataset.originalText;
-            wordEl.innerHTML = text.split('').map(char => {
-                return `<span class="we-are-char">${char === ' ' ? '&nbsp;' : char}</span>`;
-            }).join('');
-        });
-
-        const chars = Array.from(section.querySelectorAll('.we-are-char'));
-        const isTouch = window.matchMedia("(pointer: coarse)").matches;
-
-        let charData = [];
-        function measureChars() {
-            charData = chars.map((ch, idx) => {
-                const rect = ch.getBoundingClientRect();
-                return {
-                    el: ch,
-                    idx,
-                    cx: rect.left + rect.width / 2,
-                    cy: rect.top + rect.height / 2,
-                    isHoveredState: false
-                };
-            });
-        }
-
-        let mouseX = -9999;
-        let mouseY = -9999;
-        let isHovered = false;
-        const startTime = Date.now();
-        let isWeAreVisible = false;
-        let waveRafId = null;
-
-        function updateWave() {
-            if (!isWeAreVisible) {
-                waveRafId = null;
-                return;
-            }
-
-            if (charData.length === 0) measureChars();
-
-            const t = (Date.now() - startTime) * 0.0018;
-            const radius = 180;
-
-            charData.forEach(item => {
-                const ch = item.el;
-                const idx = item.idx;
-                const dist = isHovered ? Math.hypot(mouseX - item.cx, mouseY - item.cy) : 9999;
-
-                if (isHovered && dist < radius) {
-                    item.isHoveredState = true;
-                    const power = Math.pow(1 - (dist / radius), 1.6);
-                    gsap.to(ch, {
-                        x: (item.cx - mouseX) * 0.2 * power,
-                        y: -45 * power,
-                        z: 80 * power,
-                        rotateX: 60 * power,
-                        rotateY: (item.cx > mouseX ? 60 : -60) * power,
-                        rotateZ: (Math.random() - 0.5) * 45 * power,
-                        scale: 1 + 0.6 * power,
-                        filter: `blur(${power * 4}px)`,
-                        color: power > 0.3 ? '#3E4EF0' : '#DEDEDE',
-                        duration: 0.12,
-                        ease: "power2.out",
-                        overwrite: "auto"
-                    });
-                } else {
-                    if (item.isHoveredState) {
-                        item.isHoveredState = false;
-                        gsap.killTweensOf(ch);
-                    }
-                    const liquidY = Math.sin(t * 1.1 + idx * 0.25) * 12;
-                    const liquidX = Math.cos(t * 0.9 + idx * 0.2) * 6;
-                    const liquidScale = 1 + Math.sin(t * 1.5 + idx * 0.3) * 0.06;
-                    const liquidBlur = 0.8 + Math.max(0, Math.sin(t * 0.8 + idx * 0.3)) * 4.2;
-
-                    ch.style.transform = `translate3d(${liquidX.toFixed(2)}px, ${liquidY.toFixed(2)}px, 0) scale(${liquidScale.toFixed(3)})`;
-                    ch.style.filter = `blur(${liquidBlur.toFixed(1)}px)`;
-                    ch.style.color = '#DEDEDE';
-                }
-            });
-            waveRafId = requestAnimationFrame(updateWave);
-        }
-
-        const weAreObserver = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                isWeAreVisible = entry.isIntersecting;
-                if (isWeAreVisible) {
-                    measureChars();
-                    if (!waveRafId) waveRafId = requestAnimationFrame(updateWave);
-                } else if (waveRafId) {
-                    cancelAnimationFrame(waveRafId);
-                    waveRafId = null;
-                }
-            });
-        }, { rootMargin: "150px" });
-
-        weAreObserver.observe(section);
-
-        let lastMove = 0;
-        section.addEventListener('mousemove', (e) => {
-            if (isTouch) return;
-            const now = Date.now();
-            if (now - lastMove < 16) return;
-            lastMove = now;
-            mouseX = e.clientX;
-            mouseY = e.clientY;
-        });
-
-        section.addEventListener('mouseleave', () => {
-            if (isTouch) return;
-            isHovered = false;
-            mouseX = -9999;
-            mouseY = -9999;
-        });
-
-        section.addEventListener('mouseenter', () => {
-            if (isTouch) return;
-            isHovered = true;
-        });
-
-        section.addEventListener('click', (e) => {
-            const clickX = e.clientX;
-            const clickY = e.clientY;
-
-            chars.forEach((ch, idx) => {
-                const rect = ch.getBoundingClientRect();
-                const cx = rect.left + rect.width / 2;
-                const cy = rect.top + rect.height / 2;
-                const angle = Math.atan2(cy - clickY, cx - clickX);
-
-                const randomDist = 80 + Math.random() * 140;
-                const targetX = Math.cos(angle) * randomDist;
-                const targetY = Math.sin(angle) * randomDist;
-
-                const tl = gsap.timeline();
-                tl.to(ch, {
-                    x: targetX,
-                    y: targetY,
-                    z: 180 + Math.random() * 120,
-                    rotateX: (Math.random() - 0.5) * 360,
-                    rotateY: (Math.random() - 0.5) * 360,
-                    rotateZ: (Math.random() - 0.5) * 180,
-                    scale: 1.8,
-                    filter: 'blur(3px)',
-                    color: '#0616C6',
-                    duration: 0.2,
-                    ease: "power3.out"
-                })
-                .to(ch, {
-                    x: 0,
-                    y: 0,
-                    z: 0,
-                    rotateX: 0,
-                    rotateY: 0,
-                    rotateZ: 0,
-                    scale: 1,
-                    filter: 'blur(0px)',
-                    color: '#DEDEDE',
-                    duration: 0.85,
-                    ease: "elastic.out(1.3, 0.3)"
-                }, 0.2 + (idx * 0.006));
-            });
         });
     }
 
@@ -1470,74 +1299,79 @@ function startSimbionApp() {
         "SELALU UNTUK SELAMANYA", "YOU'RE MINE", "SATU TUJU", "AMINLAH BERSAMAKU", "HINGGA TUA BERSAMA"
     ]);
 
+    function openVideoModalById(videoId) {
+        if (!videoId) return;
+        if (typeof window.lenis !== 'undefined' && window.lenis) window.lenis.stop();
+        document.body.classList.add('video-modal-open');
+        const modalEl = document.getElementById('video-modal');
+        const iframeEl = document.getElementById('modal-iframe');
+        if (iframeEl) iframeEl.src = `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0&playsinline=1&enablejsapi=1`;
+        if (modalEl) {
+            modalEl.classList.remove('opacity-0', 'pointer-events-none');
+            modalEl.classList.add('pointer-events-auto');
+            const inner = modalEl.querySelector('.modal-inner');
+            if (inner) setTimeout(() => inner.classList.remove('scale-95'), 10);
+        }
+        document.body.style.overflow = 'hidden';
+    }
+
     function renderSelectedWorks() {
-        const track = document.getElementById('film-track');
-        if (!track) return;
-        
-        // Separate additional future works (leftmost clean area), Jenaka (above Hanin), and original 19 works (exact V1 layout)
-        const allSortedWorks = [...cmsData.works].sort((a, b) => (parseInt(b.year) || 0) - (parseInt(a.year) || 0));
-        const jenakaWork = allSortedWorks.find(item => (item.title || '').toUpperCase().trim() === 'MEMENDAM SUKA');
-        const newWorks = allSortedWorks.filter(item => {
-            const t = (item.title || '').toUpperCase().trim();
-            return !ORIGINAL_WORK_TITLES.has(t) && t !== 'MEMENDAM SUKA';
-        });
-        const legacyWorks = allSortedWorks.filter(item => ORIGINAL_WORK_TITLES.has((item.title || '').toUpperCase().trim()));
-        
-        let gridHtml = '';
+        const mountEl = document.getElementById('wave-3d-canvas-mount');
+        const sectionEl = document.getElementById('selected-work');
+        const hudEl = document.getElementById('wave-3d-hud');
+        const titleHudEl = document.getElementById('wave-3d-title');
+        const counterHudEl = document.getElementById('wave-3d-counter');
 
-        // 0. Any additional new works uploaded in the future stay cleanly on the far left
-        if (newWorks.length > 0) {
-            gridHtml += '<div class="new-works-grid" id="new-works-grid">';
-            newWorks.forEach((item, idx) => {
-                gridHtml += `
-                    <div class="gallery-item cms-gallery-item new-work-item" data-title="${item.title.toUpperCase()}" data-card-num="${idx + 1}">
-                        <div class="gallery-item-inner block relative w-full h-full overflow-hidden rounded-sm group cursor-pointer bg-darkBg video-trigger border border-white/10 hover:border-simbionBlue/60 active:scale-95 transition-colors duration-150" data-video-id="${item.videoId}">
-                            <img src="https://img.youtube.com/vi/${item.videoId}/maxresdefault.jpg" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='https://img.youtube.com/vi/${item.videoId}/hqdefault.jpg';}" alt="${item.title}" class="w-full h-full object-cover opacity-85 group-hover:opacity-100 transition-opacity duration-200 ease-out">
-                        </div>
-                    </div>
-                `;
+        const catalogWithHanin = [
+            ...cmsData.works,
+            { title: 'CINTA INI MEMBUNUHKU', artist: 'HANIN DHIYA', videoId: '8n-nAfpFQvc', year: '' }
+        ];
+        const orderedWorks = [...catalogWithHanin].sort(
+            (a, b) => (parseInt(b.year, 10) || 0) - (parseInt(a.year, 10) || 0)
+        );
+
+        window.simbionOrderedWorksCount = orderedWorks.length;
+
+        if (window.simbionWave3D && typeof window.simbionWave3D.dispose === 'function') {
+            window.simbionWave3D.dispose();
+            window.simbionWave3D = null;
+        }
+
+        if (mountEl && sectionEl) {
+            window.simbionWave3D = createSelectedWorksWave3D({
+                mountEl,
+                sectionEl,
+                works: orderedWorks,
+                onSelectVideo: (item) => {
+                    if (item && item.videoId) openVideoModalById(item.videoId);
+                },
+                onHoverChange: (hoveredCase) => {
+                    if (isDesktop && cursor) {
+                        const isHovered = Boolean(hoveredCase);
+                        if (isHovered) {
+                            cursor.setAttribute('data-label', 'WATCH');
+                        } else {
+                            cursor.removeAttribute('data-label');
+                        }
+                        cursor.classList.toggle('cursor-hover-active', isHovered);
+                    }
+                },
+                onFocusChange: (focusedCase, idx, total, hasVisibleFocus) => {
+                    if (hudEl) {
+                        hudEl.classList.toggle('opacity-100', Boolean(hasVisibleFocus));
+                        hudEl.classList.toggle('opacity-0', !hasVisibleFocus);
+                    }
+                    if (titleHudEl && focusedCase) {
+                        const yearTag = focusedCase.year ? ` — ${focusedCase.year}` : '';
+                        titleHudEl.textContent = `${focusedCase.title}${yearTag}`;
+                    }
+                    if (counterHudEl && idx >= 0) {
+                        counterHudEl.textContent = `${String(idx + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
+                    }
+                }
             });
-            gridHtml += '</div>';
         }
 
-        gridHtml += '<div class="cinema-medias-grid" id="cinema-medias-grid">';
-        
-        // 1. Render original 19 works with exact fixed cardNum (1..19)
-        legacyWorks.forEach((item, idx) => {
-            gridHtml += `
-                <div class="gallery-item cms-gallery-item" data-title="${item.title.toUpperCase()}" data-card-num="${idx + 1}">
-                    <div class="gallery-item-inner block relative w-full h-full overflow-hidden rounded-sm group cursor-pointer bg-darkBg video-trigger border border-white/10 hover:border-simbionBlue/60 active:scale-95 transition-colors duration-150" data-video-id="${item.videoId}">
-                        <img src="https://img.youtube.com/vi/${item.videoId}/maxresdefault.jpg" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='https://img.youtube.com/vi/${item.videoId}/hqdefault.jpg';}" alt="${item.title}" class="w-full h-full object-cover opacity-85 group-hover:opacity-100 transition-opacity duration-200 ease-out">
-                    </div>
-                </div>
-            `;
-        });
-
-        // 2. Hanin Dhiya — Cinta Ini Membunuhku (positioned cleanly to the left of ANTARA)
-        gridHtml += `
-            <div class="gallery-item cms-gallery-item gallery-item-hanin" data-title="CINTA INI MEMBUNUHKU" data-card-num="20">
-                <div class="gallery-item-inner block relative w-full h-full overflow-hidden rounded-sm group cursor-pointer bg-darkBg video-trigger border border-white/10 hover:border-simbionBlue/60 active:scale-95 transition-colors duration-150" data-video-id="8n-nAfpFQvc">
-                    <img src="https://img.youtube.com/vi/8n-nAfpFQvc/maxresdefault.jpg" alt="CINTA INI MEMBUNUHKU" class="w-full h-full object-cover opacity-85 group-hover:opacity-100 transition-opacity duration-200 ease-out">
-                </div>
-            </div>
-        `;
-
-        // 3. Jenaka Mahila — Memendam Suka (positioned cleanly right above Hanin Dhiya)
-        if (jenakaWork) {
-            gridHtml += `
-                <div class="gallery-item cms-gallery-item gallery-item-jenaka" data-title="${jenakaWork.title.toUpperCase()}" data-card-num="21">
-                    <div class="gallery-item-inner block relative w-full h-full overflow-hidden rounded-sm group cursor-pointer bg-darkBg video-trigger border border-white/10 hover:border-simbionBlue/60 active:scale-95 transition-colors duration-150" data-video-id="${jenakaWork.videoId}">
-                        <img src="https://img.youtube.com/vi/${jenakaWork.videoId}/maxresdefault.jpg" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='https://img.youtube.com/vi/${jenakaWork.videoId}/hqdefault.jpg';}" alt="${jenakaWork.title}" class="w-full h-full object-cover opacity-85 group-hover:opacity-100 transition-opacity duration-200 ease-out">
-                    </div>
-                </div>
-            `;
-        }
-
-        gridHtml += '</div>';
-
-        track.innerHTML = gridHtml;
-        track.style.width = 'max-content';
-        
         initVideoTriggers();
     }
 
@@ -1753,6 +1587,7 @@ function startSimbionApp() {
         if (!chatBalloon || !chatModal) return;
         chatModal.classList.add('opacity-0', 'pointer-events-none', 'translate-y-8', 'scale-95');
         chatBalloon.classList.remove('opacity-0', 'pointer-events-none', 'scale-75');
+        updateChatBalloonState();
     }
 
     if (chatBalloon) chatBalloon.addEventListener('click', openChatModal);
@@ -1830,16 +1665,7 @@ function startSimbionApp() {
                 }
                 e.preventDefault();
                 const videoId = trigger.getAttribute('data-video-id');
-                if (typeof window.lenis !== 'undefined' && window.lenis) window.lenis.stop();
-                document.body.classList.add('video-modal-open');
-                if (modalIframe) modalIframe.src = `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0&playsinline=1&enablejsapi=1`;
-                if (videoModal) {
-                    videoModal.classList.remove('opacity-0', 'pointer-events-none');
-                    videoModal.classList.add('pointer-events-auto');
-                    const inner = videoModal.querySelector('.modal-inner');
-                    if(inner) setTimeout(() => inner.classList.remove('scale-95'), 10);
-                }
-                document.body.style.overflow = 'hidden';
+                openVideoModalById(videoId);
             });
         });
     }
@@ -2055,11 +1881,11 @@ function startSimbionApp() {
     }
 
     const logoTrigger = document.querySelector('nav img[alt="SIMBION FILM"]');
-    if (logoTrigger) {
+    if (logoTrigger && logoTrigger.parentElement) {
         logoTrigger.parentElement.addEventListener('click', (e) => {
-            if (isTouchMode || window.innerWidth < 1025) {
+            if (window.lenis && typeof window.lenis.scrollTo === 'function') {
                 e.preventDefault();
-                openGame();
+                window.lenis.scrollTo(0, { duration: 1.4, easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)) });
             }
         });
     }
@@ -2590,11 +2416,17 @@ function startSimbionApp() {
     window.addEventListener('keydown', (e) => {
         const isSpace = e.code === 'Space' || e.key === ' ' || e.keyCode === 32;
         if (isSpace) {
+            const activeEl = document.activeElement;
+            const isTyping = activeEl && (['INPUT', 'TEXTAREA', 'SELECT'].includes(activeEl.tagName) || activeEl.isContentEditable);
+            const isChatOpen = chatModal && !chatModal.classList.contains('opacity-0') && !chatModal.classList.contains('pointer-events-none');
+            const isModalBlocking = document.body.classList.contains('video-modal-open') || document.body.classList.contains('bts-lightbox-open') || isChatOpen;
+
             if (!isGameActive) {
+                if (isTyping || isModalBlocking) return;
                 e.preventDefault();
                 openGame();
             } else {
-                if (document.activeElement === nameInputWin) return;
+                if (document.activeElement === nameInputWin || isTyping) return;
                 e.preventDefault();
                 if (gameState === 'ready') {
                     tryStartGame();
@@ -2679,6 +2511,18 @@ function startSimbionApp() {
         }
     }
     measureScrollTrack();
+    const runnerImg = runner ? runner.querySelector('img') : null;
+    if (runnerImg) {
+        const refreshRunnerMetrics = () => {
+            measureScrollTrack();
+            updateScrollIndicator(getPageScrollProgress());
+        };
+        if (runnerImg.complete) {
+            refreshRunnerMetrics();
+        } else {
+            runnerImg.addEventListener('load', refreshRunnerMetrics, { once: true });
+        }
+    }
 
     function updateScrollIndicator(progress) {
         if (!runner) return;
@@ -2719,29 +2563,43 @@ function startSimbionApp() {
         gsap.ticker.lagSmoothing(500, 33);
     }
 
+    function revealScrollIndicator(indicator) {
+        if (!indicator) return;
+        indicator.classList.remove('opacity-0');
+        indicator.style.opacity = '1';
+        indicator.style.visibility = 'visible';
+    }
+
     function initScrollIndicator() {
         const indicator = document.getElementById('left-scroll-indicator');
-        if (!indicator || !window.gsap) return;
+        if (!indicator) return;
 
         measureScrollTrack();
-        gsap.to(indicator, { opacity: 1, duration: 1, ease: "power2.out", delay: 0.4 });
         updateScrollIndicator(getPageScrollProgress());
+
+        if (window.gsap) {
+            gsap.to(indicator, {
+                opacity: 1,
+                duration: 1,
+                ease: "power2.out",
+                delay: 0.4,
+                onComplete: () => revealScrollIndicator(indicator)
+            });
+            // Safety fallback in case the intro tween is interrupted or stalled
+            setTimeout(() => {
+                const currentOpacity = parseFloat(window.getComputedStyle(indicator).opacity || '0');
+                if (currentOpacity < 0.95) {
+                    revealScrollIndicator(indicator);
+                }
+            }, 1600);
+        } else {
+            revealScrollIndicator(indicator);
+        }
     }
     initScrollIndicator();
 
     // GSAP Scroll Animations
     if (window.gsap && window.ScrollTrigger) {
-        const soulTl = gsap.timeline({
-            scrollTrigger: {
-                trigger: "#the-soul",
-                start: "top 75%",
-                toggleActions: "play none none reverse"
-            }
-        });
-
-        soulTl.to("#soul-title", { opacity: 1, y: 0, duration: 1.2, ease: "power3.out" })
-              .to("#soul-desc", { opacity: 1, y: 0, duration: 1.2, ease: "power3.out" }, "-=0.9")
-              .to(".bts-enter", { opacity: 1, duration: 1.5, ease: "power3.out" }, "-=0.8");
 
         const btsPinWall = document.getElementById('bts-pin-wall');
         if (btsPinWall) {
@@ -3049,27 +2907,71 @@ function startSimbionApp() {
             invalidateOnRefresh: true
         });
 
-        // Smooth lightweight playback control for WebM video when entering/leaving viewport
+        // Scroll-triggered playback for #hero-loop-video:
+        // - Paused at 0:00 on #hero
+        // - First visit per load: plays from 0:00 once and auto-glides to #about on finish (user can still scroll anytime)
+        // - Subsequent visits (after finishing once or scrolling past to #about): plays from 0:00 and loops cleanly
         const heroLoopVideoEl = document.getElementById('hero-loop-video');
-        if (heroLoopVideoEl && heroLoopVideoEl.tagName === 'VIDEO' && !window.__heroVideoObserverBound) {
+        const heroVideoSectionEl = document.getElementById('hero-video');
+        const aboutSectionEl = document.getElementById('about');
+        if (heroLoopVideoEl && heroVideoSectionEl && heroLoopVideoEl.tagName === 'VIDEO' && !window.__heroVideoObserverBound) {
             window.__heroVideoObserverBound = true;
+            let hasVisitedHeroVideoOnce = false;
             heroLoopVideoEl.muted = true;
-            const tryPlayHeroVideo = () => {
-                const p = heroLoopVideoEl.play();
-                if (p && typeof p.catch === 'function') p.catch(() => {});
-            };
-            tryPlayHeroVideo();
+            heroLoopVideoEl.loop = false;
+            heroLoopVideoEl.pause();
+            try { heroLoopVideoEl.currentTime = 0; } catch (e) {}
 
-            const heroVideoObserver = new IntersectionObserver((entries) => {
-                entries.forEach(entry => {
-                    if (entry.isIntersecting) {
-                        tryPlayHeroVideo();
-                    } else {
-                        heroLoopVideoEl.pause();
+            let wasHeroVideoActive = false;
+            const syncHeroVideoPlayback = () => {
+                const vh = window.innerHeight || document.documentElement.clientHeight || 1;
+                const videoRect = heroVideoSectionEl.getBoundingClientRect();
+                const aboutTop = aboutSectionEl ? aboutSectionEl.getBoundingClientRect().top : vh * 2;
+                const isInViewport = videoRect.bottom > 8 && videoRect.top < vh - 8;
+                const isCoveredByAbout = aboutTop <= 8;
+
+                if (isCoveredByAbout && !hasVisitedHeroVideoOnce) {
+                    hasVisitedHeroVideoOnce = true;
+                    heroLoopVideoEl.loop = true;
+                }
+
+                const shouldPlay = isInViewport && !isCoveredByAbout;
+
+                if (shouldPlay && !wasHeroVideoActive) {
+                    wasHeroVideoActive = true;
+                    heroLoopVideoEl.loop = hasVisitedHeroVideoOnce;
+                    if (heroLoopVideoEl.currentTime > 0.05) {
+                        try { heroLoopVideoEl.currentTime = 0; } catch (e) {}
                     }
-                });
-            }, { rootMargin: "200px" });
-            heroVideoObserver.observe(document.getElementById('hero-video') || heroLoopVideoEl);
+                    const p = heroLoopVideoEl.play();
+                    if (p && typeof p.catch === 'function') p.catch(() => {});
+                } else if (!shouldPlay && wasHeroVideoActive) {
+                    wasHeroVideoActive = false;
+                    heroLoopVideoEl.pause();
+                    try { heroLoopVideoEl.currentTime = 0; } catch (e) {}
+                }
+            };
+
+            heroLoopVideoEl.addEventListener('ended', () => {
+                if (hasVisitedHeroVideoOnce) return;
+                hasVisitedHeroVideoOnce = true;
+                heroLoopVideoEl.loop = true;
+
+                const vh = window.innerHeight || document.documentElement.clientHeight || 1;
+                const videoRect = heroVideoSectionEl.getBoundingClientRect();
+                const aboutTop = aboutSectionEl ? aboutSectionEl.getBoundingClientRect().top : vh * 2;
+                const stillViewingVideo = videoRect.top <= vh * 0.25 && videoRect.bottom > vh * 0.5 && aboutTop > 8;
+                if (stillViewingVideo && typeof window.__autoGlideToAbout === 'function') {
+                    window.__autoGlideToAbout();
+                }
+            });
+
+            if (window.lenis && typeof window.lenis.on === 'function') {
+                window.lenis.on('scroll', syncHeroVideoPlayback);
+            }
+            window.addEventListener('scroll', syncHeroVideoPlayback, { passive: true });
+            window.addEventListener('resize', syncHeroVideoPlayback, { passive: true });
+            syncHeroVideoPlayback();
         }
 
         // Reliable muted loop playback for About motion title video
@@ -3115,6 +3017,28 @@ function startSimbionApp() {
                 });
             }, { rootMargin: "200px" });
             soulTitleObserver.observe(document.getElementById('the-soul') || soulMotionTitleEl);
+        }
+
+        // Reliable muted loop playback for Statement video
+        const statementBgVideoEl = document.getElementById('statement-bg-video');
+        if (statementBgVideoEl && statementBgVideoEl.tagName === 'VIDEO' && !window.__statementBgVideoBound) {
+            window.__statementBgVideoBound = true;
+            statementBgVideoEl.muted = true;
+            const tryPlayStatementVideo = () => {
+                const p = statementBgVideoEl.play();
+                if (p && typeof p.catch === 'function') p.catch(() => {});
+            };
+
+            const statementVideoObserver = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        tryPlayStatementVideo();
+                    } else {
+                        statementBgVideoEl.pause();
+                    }
+                });
+            }, { rootMargin: "200px" });
+            statementVideoObserver.observe(document.getElementById('statement') || statementBgVideoEl);
         }
 
         // Cinematic self-gliding fullpage transitions: Hero ⇄ Video ⇄ About ⇄ Selected Work
@@ -3182,6 +3106,18 @@ function startSimbionApp() {
                     });
                 } else {
                     window.scrollTo({ top: targetY, behavior: 'smooth' });
+                }
+            };
+
+            window.__autoGlideToAbout = () => {
+                const chatModalEl = document.getElementById('chat-modal');
+                const isChatOpen = chatModalEl && !chatModalEl.classList.contains('opacity-0') && !chatModalEl.classList.contains('pointer-events-none');
+                if (isIntroGliding || isOverlayOpen() || isChatOpen) return;
+                const stops = getIntroStops();
+                const stopAbout = stops[2];
+                const curY = window.scrollY || window.pageYOffset || 0;
+                if (typeof stopAbout === 'number' && curY < stopAbout - 18) {
+                    glideToStop(stopAbout);
                 }
             };
 
@@ -3274,166 +3210,33 @@ function startSimbionApp() {
             gsap.set(statementSection, { opacity: 1, yPercent: 0 });
         }
 
-        const filmTrack = document.getElementById("film-track");
-        const cinemaGrid = document.getElementById("cinema-medias-grid");
-        if (filmTrack && cinemaGrid) {
-            const allGalleryCards = gsap.utils.toArray('#film-track .gallery-item');
-            const winW = window.innerWidth;
-
-            // Deterministic pseudo-random generator based on card index (always 100% consistent across refreshes)
-            const getPseudoRandom = (seed, multiplier = 1) => {
-                const x = Math.sin(seed * 12.9898 + multiplier * 78.233) * 43758.5453;
-                return (x - Math.floor(x)) - 0.5; // range: -0.5 to 0.5
+        const selectedWorkSection = document.getElementById("selected-work");
+        if (selectedWorkSection && window.ScrollTrigger) {
+            const getWaveScrollDistance = () => {
+                const count = window.simbionOrderedWorksCount || 21;
+                return Math.max(window.innerWidth * 2.4, count * (isTouchDevice ? 130 : 165));
             };
 
-            // Specific manual offsets mapped strictly by EXACT TITLE for 100% accuracy
-            // Positive X = right on screen, Negative X = left on screen
-            // Positive Y = down on screen, Negative Y = up on screen
-            const titleOffsets = {
-                "PUTUSIN AKU DONG":     { xPercent: 65,  yPercent: 55 },  // geser ke KANAN BAWAH tegas
-                "TERJEBAK IMAJINASI":   { xPercent: -85, yPercent: 45 },  // geser ke KIRI lagi
-                "GELANG":               { xPercent: -25, yPercent: 35 },  // geser ke KIRI lagi
-                "CINTA INI MEMBUNUHKU": { xPercent: -10, yPercent: -25 }, // lebih dekat ke ANTARA dan posisinya lebih tinggi
-                "ANTARA":               { xPercent: 45,  yPercent: -35 }, // geser ke KANAN
-                "MERAYAKAN HARI INI":   { xPercent: 70,  yPercent: 65 },  // geser ke BAWAH
-                "SELALU UNTUK SELAMANYA": { xPercent: 10, yPercent: -15 }, // diletakkan tepat di antara Mak Comblang dan You're Mine
-                "AKU BUTUH PERAWATAN":  { xPercent: 120, yPercent: 40 },  // geser ke KANAN BANYAK
-                "MAK COMBLANG":         { xPercent: -70, yPercent: 0 },   // geser ke KIRI
-                "BELUM SELESAI":        { xPercent: -45, yPercent: -50 }, // ke kiri atas
-                "SEANDAINYA":           { xPercent: -25, yPercent: -35 }, // ke kiri atas
-                "BERI AKU KESEMPATAN":  { xPercent: 0,   yPercent: 35 },  // ke bawah
-                "JALAN TENGAH":         { xPercent: 0,   yPercent: 35 },  // ke bawah
-                "KISAH KASIH DI JAKARTA": { xPercent: 0, yPercent: -35 }, // ke atas
-                "YOU'RE MINE":          { xPercent: 45,  yPercent: -35 }, // ke kanan atas
-                "HINGGA TUA BERSAMA":   { xPercent: 40,  yPercent: 0 }    // ke kanan
-            };
-
-            // 1. Organic, lively initial jitter + title-based manual adjustments (keep new-work-item & gallery-item-jenaka clean & non-overlapping)
-            allGalleryCards.forEach((card, idx) => {
-                if (card.classList.contains('new-work-item') || card.classList.contains('gallery-item-jenaka')) {
-                    gsap.set(card, { x: 0, y: 0, xPercent: 0, yPercent: 0 });
-                    return;
-                }
-                const cardNum = parseInt(card.getAttribute('data-card-num')) || (idx + 1);
-                const title = (card.getAttribute('data-title') || '').toUpperCase().trim();
-                const manual = titleOffsets[title] || { xPercent: 0, yPercent: 0 };
-                
-                gsap.set(card, {
-                    x: getPseudoRandom(cardNum, 1.1) * 0.16 * winW,
-                    y: getPseudoRandom(cardNum, 2.3) * 0.10 * winW,
-                    xPercent: manual.xPercent,
-                    yPercent: manual.yPercent
-                });
-            });
-
-            // 2. Exact total scroll distance calculation synced to full natural exit of all 19 cards
-            const getScrollDistance = () => {
-                const maxMove = filmTrack.scrollWidth - window.innerWidth;
-                return Math.max(winW * 1.8, maxMove);
-            };
-
-            const scrollTween = gsap.to(filmTrack, {
-                x: () => {
-                    const maxMove = filmTrack.scrollWidth - window.innerWidth;
-                    return maxMove > 0 ? -maxMove : 0;
+            ScrollTrigger.create({
+                id: "filmTrackTrigger",
+                trigger: "#selected-work",
+                start: "top top",
+                end: () => "+=" + getWaveScrollDistance(),
+                scrub: isTouchDevice ? 0.45 : 0.75,
+                pin: true,
+                anticipatePin: 1,
+                invalidateOnRefresh: true,
+                onUpdate: (self) => {
+                    if (window.simbionWave3D) {
+                        window.simbionWave3D.setProgress(self.progress);
+                    }
                 },
-                ease: "none",
-                scrollTrigger: {
-                    id: "filmTrackTrigger",
-                    trigger: "#selected-work",
-                    start: "top top",
-                    end: () => "+=" + getScrollDistance(),
-                    scrub: isTouchDevice ? 0.6 : 1.2,
-                    pin: true,
-                    anticipatePin: 1,
-                    invalidateOnRefresh: true
+                onRefresh: (self) => {
+                    if (window.simbionWave3D) {
+                        window.simbionWave3D.refresh();
+                        window.simbionWave3D.setProgress(self.progress);
+                    }
                 }
-            });
-
-            // 3. True Hourglass / Vortex Scatter Dynamism:
-            // When cards are at Right Entry (100%+) or Left Exit (-15%), they dramatically expand/scatter UP & DOWN.
-            // When cards enter Center Viewport (40%-60%), they converge/pinch tightly into their precise, elegant center composition.
-            allGalleryCards.forEach((card, idx) => {
-                const cardNum = parseInt(card.getAttribute('data-card-num')) || (idx + 1);
-                const inner = card.querySelector('.gallery-item-inner') || card;
-                const rowModulo = (cardNum - 1) % 3; // 0 = row 1 (top), 1 = row 2 (mid), 2 = row 3 (bottom)
-                
-                // Deterministic vertical expansion: top rows scatter UP (-), bottom rows scatter DOWN (+)
-                let rowDirection = -1; // row 1 scatters up
-                if (card.classList.contains('gallery-item-jenaka')) {
-                    rowDirection = -1; // Jenaka always stays above Hanin (enters/exits from top)
-                } else if (card.classList.contains('gallery-item-hanin')) {
-                    rowDirection = 0.85; // Hanin always stays below Jenaka (enters/exits from bottom)
-                } else if (rowModulo === 1) {
-                    rowDirection = getPseudoRandom(cardNum, 9.1) > 0 ? 0.7 : -0.7; // row 2 alternates
-                } else if (rowModulo === 2) {
-                    rowDirection = 1; // row 3 scatters down
-                }
-
-                const enterY = (rowDirection * (120 + Math.abs(getPseudoRandom(cardNum, 4.9)) * 140)); // up to ±260% vertical divergence
-                const exitY = (rowDirection * (130 + Math.abs(getPseudoRandom(cardNum, 6.4)) * 150));
-                
-                const enterRot = getPseudoRandom(cardNum, 3.7) * 45;
-                const exitRot = getPseudoRandom(cardNum, 5.2) * 45;
-                const enterScale = 0.82;
-                const exitScale = 0.82;
-
-                // Single unified timeline mapped across the card's entire journey across screen
-                // Start: when left of card is at 92% of viewport (already noticeably inside frame)
-                // End: when right of card reaches 8% of viewport (scatters deep before exiting left)
-                const cardTl = gsap.timeline({
-                    scrollTrigger: {
-                        trigger: card,
-                        containerAnimation: scrollTween,
-                        start: "left 96%",
-                        end: "right 4%",
-                        scrub: isTouchDevice ? 0.6 : 1.0
-                    }
-                });
-
-                // Phase 1 (Entry): Stays scattered deep inside frame (from 96% down to ~56% center viewport)
-                cardTl.fromTo(inner, 
-                    { 
-                        rotation: enterRot, 
-                        yPercent: enterY, 
-                        scale: enterScale, 
-                        opacity: 0.75,
-                        force3D: true 
-                    },
-                    { 
-                        rotation: 0, 
-                        yPercent: 0, 
-                        scale: 1, 
-                        opacity: 1,
-                        ease: "power2.out", 
-                        duration: 0.44, 
-                        force3D: true 
-                    }
-                )
-                // Phase 2 (Center sweet spot): Clean, focused center convergence (56% to 44% center viewport)
-                .to(inner, 
-                    { 
-                        rotation: 0, 
-                        yPercent: 0, 
-                        scale: 1, 
-                        opacity: 1,
-                        ease: "none", 
-                        duration: 0.12, 
-                        force3D: true 
-                    }
-                )
-                // Phase 3 (Exit): Starts scattering much earlier while still deep inside frame (~44% out to 4%)
-                .to(inner, 
-                    { 
-                        rotation: exitRot, 
-                        yPercent: exitY, 
-                        scale: exitScale, 
-                        opacity: 0.75,
-                        ease: "power2.in", 
-                        duration: 0.44, 
-                        force3D: true 
-                    }
-                );
             });
         }
 
@@ -3487,49 +3290,14 @@ function startSimbionApp() {
         }
     }
 
-    function initGalleryInteractions() {
-        const galleryItems = document.querySelectorAll('.gallery-item');
-        galleryItems.forEach((item) => {
-            const inner = item.querySelector('.gallery-item-inner');
-            if (!inner || !window.gsap) return;
-            
-            inner.addEventListener('mouseenter', () => {
-                gsap.set(item, { zIndex: 100 });
-                gsap.to(inner, { scale: 1.15, duration: 0.18, ease: "power2.out", overwrite: "auto" });
-            });
-            inner.addEventListener('mouseleave', () => {
-                gsap.to(inner, { 
-                    scale: 1, 
-                    duration: 0.22, 
-                    ease: "power2.out", 
-                    overwrite: "auto",
-                    onComplete: () => {
-                        gsap.set(item, { zIndex: 50 });
-                    }
-                });
-            });
-
-            inner.addEventListener('touchstart', () => {
-                gsap.set(item, { zIndex: 100 });
-                gsap.to(inner, { scale: 1.1, duration: 0.15, ease: "power2.out", overwrite: "auto" });
-            }, { passive: true });
-
-            inner.addEventListener('touchend', () => {
-                gsap.to(inner, { scale: 1, duration: 0.2, ease: "power2.out", overwrite: "auto", onComplete: () => gsap.set(item, { zIndex: 50 }) });
-            }, { passive: true });
-        });
-    }
-    
     function initParagraphAnimations() {
         animateAboutText();
         animateStatementScroll();
-        initWeAreCrazy();
         if (typeof init3DCanvasSequence === 'function') {
             init3DCanvasSequence();
         }
     }
     
-    initGalleryInteractions();
     initParagraphAnimations();
     if (window.ScrollTrigger) ScrollTrigger.refresh();
                             if (window.lenis) window.lenis.start();
@@ -3545,6 +3313,8 @@ function startSimbionApp() {
     window.addEventListener('load', () => {
         setTimeout(() => {
             initParagraphAnimations();
+            measureScrollTrack();
+            updateScrollIndicator(getPageScrollProgress());
             if (window.ScrollTrigger) ScrollTrigger.refresh();
         }, 100);
     });

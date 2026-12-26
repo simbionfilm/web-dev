@@ -231,12 +231,12 @@
             transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), font-style 0.4s ease;
         }
         @media (hover: hover) {
-            .hover-text-fx:hover, .contact-title-line:hover {
+            .hover-text-fx:hover {
                 font-style: italic !important;
                 transform: translateX(12px) skewX(-6deg) scale(1.02);
                 color: #0616C6 !important;
             }
-            #selected-title .hover-text-fx:hover, #contact .contact-title-line:hover {
+            #selected-title .hover-text-fx:hover {
                 font-style: normal !important;
                 transform: translateX(12px) scale(1.02);
                 color: #0616C6 !important;
@@ -304,98 +304,43 @@
             will-change: transform;
         }
         
-        /* 100% identical to theartofcinema.xyz mwg_effect033 */
-        .film-track {
-            height: 100%;
+        /* Selected Works — True 3D Three.js Wave CD Archive */
+        #selected-work-3d-stage {
+            position: relative;
+            width: 100%;
+            flex: 1 1 0%;
+            overflow: hidden;
+        }
+        #wave-3d-canvas-mount {
             position: absolute;
-            top: 0;
-            left: 0;
-            display: flex;
-            align-items: center;
-            width: max-content;
-            white-space: nowrap;
-            padding: 0 110vw 0 135vw;
-            will-change: transform;
-        }
-        .new-works-grid {
-            display: grid;
-            grid-template-rows: repeat(3, auto);
-            grid-auto-flow: column;
-            align-items: center;
-            gap: 4vw;
-            height: auto;
-            position: relative;
-            margin-right: 28vw;
-            flex-shrink: 0;
-        }
-        .cinema-medias-grid {
-            display: grid;
-            grid-template-rows: repeat(3, auto);
-            grid-auto-flow: column;
-            align-items: center;
-            gap: 4vw;
-            height: auto;
-            position: relative;
-        }
-        .gallery-item {
-            display: block;
-            position: relative;
-            flex-shrink: 0;
-            width: 14.5vw;
-            min-width: 14.5vw;
-            height: 10vw;
-            min-height: 10vw;
-            will-change: transform;
-            transform: translateZ(0);
-            backface-visibility: hidden;
-            -webkit-backface-visibility: hidden;
+            inset: 0;
+            width: 100%;
+            height: 100%;
             cursor: none !important;
-            transition: z-index 0.2s;
-            z-index: 50;
         }
-        .gallery-item-inner {
-            will-change: transform;
-            transform: translateZ(0);
-            backface-visibility: hidden;
-            -webkit-backface-visibility: hidden;
+        #wave-3d-canvas-mount canvas {
+            cursor: none !important;
+            touch-action: pan-y;
         }
-        @media (max-width: 768px) {
-            .film-track {
-                padding: 0 100vw 0 145vw;
-            }
-            .new-works-grid {
-                gap: 6vw;
-                margin-right: 52vw;
-            }
-            .cinema-medias-grid {
-                gap: 6vw;
-            }
-            .gallery-item {
-                width: 34vw;
-                min-width: 34vw;
-                height: 24vw;
-                min-height: 24vw;
+        @media (pointer: coarse), (hover: none), (max-width: 1024px) {
+            #wave-3d-canvas-mount,
+            #wave-3d-canvas-mount canvas {
+                cursor: pointer !important;
             }
         }
-        .gallery-item-hanin {
-            position: absolute !important;
-            left: calc(-14.5vw - 4vw) !important;
-            top: calc(10vw + 4vw) !important;
-        }
-        .gallery-item-jenaka {
-            position: absolute !important;
-            left: calc(-14.5vw - 6.5vw) !important;
-            top: -3.5vw !important;
-        }
-        @media (max-width: 768px) {
-            .gallery-item-hanin {
-                left: calc(-34vw - 6vw) !important;
-                top: calc(24vw + 6vw) !important;
-            }
-            .gallery-item-jenaka {
-                left: calc(-34vw - 8vw) !important;
-                top: -6vw !important;
-            }
+        #wave-3d-hud {
+            position: absolute;
+            left: 50%;
+            bottom: max(1.35rem, env(safe-area-inset-bottom));
+            transform: translateX(-50%);
+            z-index: 40;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.35rem;
+            text-align: center;
+            width: min(90vw, 560px);
         }
         .text-mask-wrap, .about-mask {
             display: inline-block;
@@ -476,6 +421,10 @@
             will-change: transform;
             pointer-events: none;
             user-select: none;
+        }
+        .statement-runner-fx {
+            filter: url(#simbion-runner-motion-filter);
+            -webkit-filter: url(#simbion-runner-motion-filter);
         }
         @keyframes vinyl-spin {
             from { transform: rotate(0deg); }
@@ -785,6 +734,23 @@
                     0 0 0 0 0.7608
                     0 0 0 1 0" />
             </filter>
+            <filter id="simbion-runner-motion-filter" color-interpolation-filters="sRGB" x="-4%" y="-4%" width="108%" height="108%">
+                <feComponentTransfer in="SourceGraphic" result="crispMask">
+                    <feFuncA type="linear" slope="5.5" intercept="-2.9" />
+                </feComponentTransfer>
+                <feFlood flood-color="#000AC2" flood-opacity="1" result="simbionFill" />
+                <feComposite in="simbionFill" in2="crispMask" operator="in" result="baseBody" />
+                <feOffset in="crispMask" dx="8" dy="-5.5" result="shiftedMask" />
+                <feGaussianBlur in="shiftedMask" stdDeviation="5.5" result="shiftedSoft" />
+                <feComposite in="crispMask" in2="shiftedSoft" operator="out" result="shadeMask" />
+                <feFlood flood-color="#000230" flood-opacity="0.78" result="shadeColor" />
+                <feComposite in="shadeColor" in2="shadeMask" operator="in" result="subtleShade" />
+                <feMerge result="shadedBody">
+                    <feMergeNode in="baseBody" />
+                    <feMergeNode in="subtleShade" />
+                </feMerge>
+                <feComposite in="shadedBody" in2="crispMask" operator="in" />
+            </filter>
         </defs>
     </svg>
     <!-- Play trigger moved cleanly beneath the top-right action button (blue triangle) -->
@@ -885,10 +851,10 @@
             </div>
         </div>
     </div>
-    <div class="custom-cursor" id="custom-cursor"></div>
+    <div class="custom-cursor" id="custom-cursor" data-label="WATCH"></div>
     
     <!-- Left Scroll Indicator (Hidden on mobile phones, active on Tablet/iPad & Desktop) -->
-    <aside id="left-scroll-indicator" class="hidden sm:flex fixed left-0 sm:left-1 md:left-1.5 lg:left-2 top-[48px] sm:top-[60px] md:top-[75px] bottom-3 sm:bottom-5 md:bottom-8 z-[100] flex-col items-center pointer-events-none opacity-0 select-none w-10 sm:w-14 md:w-20 lg:w-24" aria-label="Page Scroll Progress">
+    <aside id="left-scroll-indicator" class="hidden sm:flex fixed left-0 sm:left-1 md:left-1.5 lg:left-2 top-[48px] sm:top-[60px] md:top-[75px] bottom-3 sm:bottom-5 md:bottom-8 z-[120] flex-col items-center pointer-events-none opacity-0 select-none w-10 sm:w-14 md:w-20 lg:w-24" aria-label="Page Scroll Progress">
         <div id="scroll-track-container" class="relative w-full h-full flex justify-center pointer-events-none">
             <div id="falling-cameraman-runner" class="absolute left-1/2 -translate-x-1/2 top-0 pointer-events-none flex flex-col items-center z-30 will-change-transform">
                 <div class="relative flex items-center justify-center pointer-events-none">
@@ -965,8 +931,6 @@
             id="hero-loop-video"
             src="https://emjwdjdzbatvzljsouav.supabase.co/storage/v1/object/public/web%20asset/video/HERO.webm"
             class="w-full max-w-full max-h-[100dvh] aspect-video object-contain pointer-events-none select-none will-change-transform transform-gpu"
-            autoplay
-            loop
             muted
             playsinline
             preload="auto"
@@ -996,7 +960,7 @@
     </section>
     <!-- Selected Works Section -->
     <section id="selected-work" class="relative bg-darkBg z-40 w-full h-[100dvh] overflow-hidden flex flex-col">
-        <div class="absolute top-20 md:top-24 left-6 md:left-12 right-6 md:right-12 z-20 pointer-events-none flex flex-col">
+        <div class="absolute top-20 md:top-24 left-6 md:left-12 right-6 md:right-12 z-40 pointer-events-none flex flex-col">
             <div id="selected-title" class="flex flex-col text-4xl sm:text-5xl md:text-7xl lg:text-[7vw] font-bold tracking-tighter leading-[0.9] text-lightText uppercase pointer-events-none w-fit">
                 <div class="velocity-line interactive-el hover-text-fx pointer-events-auto" data-text="SELECTED"></div>
                 <div class="velocity-line interactive-el hover-text-fx pointer-events-auto" data-text="WORKS"></div>
@@ -1018,15 +982,15 @@
                 </div>
             </div>
         </div>
-        <div class="relative w-full flex-1 overflow-hidden z-30 pointer-events-auto">
-            <div class="film-track" id="film-track"></div>
+        <div id="selected-work-3d-stage" class="relative w-full flex-1 overflow-hidden z-30 pointer-events-auto">
+            <div id="wave-3d-canvas-mount" aria-label="Selected works 3D wave showcase"></div>
         </div>
     </section>
     <!-- The Soul Section (BTS Marquee) -->
     <section id="the-soul" class="relative w-full bg-darkBg text-lightText flex flex-col justify-start px-0 pt-16 pb-14 sm:pb-16 md:pt-24 md:pb-20 lg:pt-28 lg:pb-24 z-[45] overflow-x-clip overflow-y-visible">
         <div class="w-full max-w-[1400px] mx-auto px-6 md:px-12 mb-6 sm:mb-8 md:mb-10">
-            <div class="w-full relative flex flex-col md:flex-row items-start justify-between gap-6 sm:gap-8 md:gap-12 lg:gap-16">
-                <h2 id="soul-title" aria-label="The soul behind every frame." class="w-[84vw] sm:w-[70vw] md:w-[46%] max-w-[580px] shrink-0 select-none pointer-events-none">
+            <div class="w-full relative flex flex-col md:flex-row items-start justify-between gap-6 sm:gap-8 md:gap-8 lg:gap-10">
+                <h2 id="soul-title" aria-label="The soul behind every frame." class="w-[84vw] sm:w-[70vw] md:w-[40%] max-w-[530px] shrink-0 select-none pointer-events-none">
                     <div class="relative w-full aspect-[844/546] overflow-hidden">
                         <video
                             id="soul-motion-title"
@@ -1041,8 +1005,8 @@
                     </div>
                     <span class="sr-only">The soul behind every frame.</span>
                 </h2>
-                <div class="w-full md:flex-1 flex md:justify-end mt-2 sm:mt-4 md:mt-44 lg:mt-60 xl:mt-72">
-                    <p id="soul-desc" class="text-[15.5px] sm:text-[17px] md:text-[18.5px] lg:text-[20px] font-semibold tracking-normal leading-snug md:leading-[1.38] text-lightText/90 max-w-[330px] sm:max-w-[350px] md:max-w-[360px] lg:max-w-[390px] text-left md:text-justify">
+                <div class="w-full md:flex-1 flex md:justify-end mt-2 sm:mt-4 md:mt-36 lg:mt-56 xl:mt-72">
+                    <p id="soul-desc" class="text-[15.5px] sm:text-[16.5px] md:text-[14px] lg:text-[14.5px] xl:text-[18px] font-semibold tracking-normal leading-snug md:leading-[1.4] text-lightText/90 w-full md:max-w-[420px] lg:max-w-[510px] xl:max-w-[660px] text-left md:text-justify">
                         We craft every frame with passion and purpose. We believe that behind every beautiful frame are people who care deeply about what they create and share a vision of what it could become. Great work begins when different minds and talents come together with purpose.
                     </p>
                 </div>
@@ -1074,21 +1038,36 @@
         </div>
     </div>
     <!-- Statement Section with its own 3D Canvas (Layout & Typography matching theartofcinema.xyz) -->
-    <section id="statement" data-id="project-fit" class="relative w-full min-h-[100dvh] py-16 sm:py-20 md:py-24 bg-darkBg text-lightText flex flex-col justify-center items-start px-6 sm:px-12 md:px-16 lg:px-20 z-[48] overflow-hidden">
-        <div class="relative w-full md:w-[50vw] lg:w-[46vw] max-w-[640px] my-auto flex flex-col z-20">
-            <p id="statement-desc-text" data-alias="fit-desc-text" class="statement-paragraph interactive-el uppercase text-[15px] sm:text-[17px] md:text-[20px] lg:text-[22px] xl:text-[25px] font-bold tracking-tight text-lightText opacity-90 leading-relaxed md:leading-[1.36] cursor-default relative">
-                EVERY PROJECT DESERVES ITS OWN FIT. WE TAILOR EACH ONE FROM SCRATCH, CAREFULLY STITCHING EVERY FRAME TOGETHER WITH PASSION, PURPOSE, AND DEDICATION. WE BELIEVE GREAT WORK COMES FROM BRINGING TOGETHER THE RIGHT PEOPLE, IDEAS, AND PERSPECTIVES THAT ALIGN WITH THE VISION. EVERY DETAIL MATTERS, EVERY FRAME HAS A PURPOSE, AND EVERY PROJECT DESERVES THE CARE TO MAKE IT FEEL TRULY ITS OWN.
-            </p>
+    <section id="statement" data-id="project-fit" class="relative w-full min-h-[100dvh] py-16 sm:py-20 md:py-24 bg-darkBg text-lightText flex items-center px-6 sm:px-12 md:px-16 lg:px-20 z-[48] overflow-hidden">
+        <div class="w-full max-w-[1360px] mx-auto my-auto flex flex-col md:flex-row items-center justify-between gap-10 md:gap-12 lg:gap-16">
+            <div class="relative w-full md:w-[56%] lg:w-[52%] max-w-[640px] flex flex-col z-20">
+                <p id="statement-desc-text" data-alias="fit-desc-text" class="statement-paragraph interactive-el uppercase text-[15px] sm:text-[17px] md:text-[20px] lg:text-[22px] xl:text-[25px] font-bold tracking-tight text-lightText opacity-90 leading-relaxed md:leading-[1.36] cursor-default relative">
+                    EVERY PROJECT DESERVES ITS OWN FIT. WE TAILOR EACH ONE FROM SCRATCH, CAREFULLY STITCHING EVERY FRAME TOGETHER WITH PASSION, PURPOSE, AND DEDICATION. WE BELIEVE GREAT WORK COMES FROM BRINGING TOGETHER THE RIGHT PEOPLE, IDEAS, AND PERSPECTIVES THAT ALIGN WITH THE VISION. EVERY DETAIL MATTERS, EVERY FRAME HAS A PURPOSE, AND EVERY PROJECT DESERVES THE CARE TO MAKE IT FEEL TRULY ITS OWN.
+                </p>
+            </div>
+            <!-- Looping Transparent Vector Runner with Chiaroscuro Lighting -->
+            <div class="w-full md:flex-1 flex items-center justify-center z-10 pointer-events-none select-none">
+                <div class="relative w-[165px] sm:w-[186px] md:w-[186px] lg:w-[213px] xl:w-[232px] aspect-[392/550] shrink-0 overflow-hidden">
+                    <video
+                        id="statement-bg-video"
+                        src="https://emjwdjdzbatvzljsouav.supabase.co/storage/v1/object/public/web%20asset/video/runtrans.webm"
+                        class="statement-runner-fx absolute top-[-8.18%] left-[-78.57%] w-[229.59%] max-w-none h-auto pointer-events-none select-none transform-gpu"
+                        autoplay
+                        loop
+                        muted
+                        playsinline
+                        preload="auto"
+                    ></video>
+                </div>
+            </div>
         </div>
-        <!-- 3D Canvas 3 in Statement -->
-        <canvas id="statement-3d-canvas" class="absolute inset-0 w-full h-full pointer-events-none z-10"></canvas>
     </section>
     <!-- Contact Section -->
     <section id="contact" class="relative w-full h-[100dvh] bg-darkBg flex flex-col justify-between px-6 py-16 z-[60] overflow-hidden">
         <div id="contact-title-zoom" class="relative z-10 flex flex-col items-center text-center w-full my-auto origin-center will-change-transform">
             <div class="flex flex-col w-full font-bold leading-[0.9] tracking-tighter">
-                <div class="clip-mask w-full flex justify-center"><div class="velocity-line contact-title-line block uppercase text-[8vw] sm:text-[7vw] md:text-[5.8vw] lg:text-[5.2vw] text-lightText interactive-el hover-text-fx" data-text="READY TO"></div></div>
-                <div class="clip-mask w-full flex justify-center"><div class="velocity-line contact-title-line block uppercase text-[8vw] sm:text-[7vw] md:text-[5.8vw] lg:text-[5.2vw] text-lightText interactive-el hover-text-fx" data-text="ROLL?"></div></div>
+                <div class="clip-mask w-full flex justify-center"><div class="velocity-line contact-title-line block uppercase text-[8vw] sm:text-[7vw] md:text-[5.8vw] lg:text-[5.2vw] text-lightText" data-text="READY TO"></div></div>
+                <div class="clip-mask w-full flex justify-center"><div class="velocity-line contact-title-line block uppercase text-[8vw] sm:text-[7vw] md:text-[5.8vw] lg:text-[5.2vw] text-lightText" data-text="ROLL?"></div></div>
             </div>
         </div>
         <div id="footer-bottom" class="w-full grid grid-cols-1 md:grid-cols-3 items-center gap-6 z-10 text-[10px] tracking-[0.15em] text-mutedText font-mono uppercase">
@@ -1100,7 +1079,7 @@
         </div>
     </section>
     <div id="root"></div>
-    <script type="module" src="./src/simbionApp.js?v=5.33"></script>
+    <script type="module" src="./src/simbionApp.js?v=5.60"></script>
     <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>
