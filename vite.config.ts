@@ -52,6 +52,7 @@ function logoUploadPlugin(): Plugin {
 
 export default defineConfig(() => {
   return {
+    base: './',
     plugins: [react(), tailwindcss(), logoUploadPlugin()],
     resolve: {
       alias: {

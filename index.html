@@ -236,11 +236,6 @@
                 transform: translateX(12px) skewX(-6deg) scale(1.02);
                 color: #0616C6 !important;
             }
-            #selected-title .hover-text-fx:hover {
-                font-style: normal !important;
-                transform: translateX(12px) scale(1.02);
-                color: #0616C6 !important;
-            }
         }
         .we-are-container { 
             cursor: pointer;
@@ -421,10 +416,6 @@
             will-change: transform;
             pointer-events: none;
             user-select: none;
-        }
-        .statement-runner-fx {
-            filter: url(#simbion-runner-motion-filter);
-            -webkit-filter: url(#simbion-runner-motion-filter);
         }
         @keyframes vinyl-spin {
             from { transform: rotate(0deg); }
@@ -734,23 +725,6 @@
                     0 0 0 0 0.7608
                     0 0 0 1 0" />
             </filter>
-            <filter id="simbion-runner-motion-filter" color-interpolation-filters="sRGB" x="-4%" y="-4%" width="108%" height="108%">
-                <feComponentTransfer in="SourceGraphic" result="crispMask">
-                    <feFuncA type="linear" slope="5.5" intercept="-2.9" />
-                </feComponentTransfer>
-                <feFlood flood-color="#000AC2" flood-opacity="1" result="simbionFill" />
-                <feComposite in="simbionFill" in2="crispMask" operator="in" result="baseBody" />
-                <feOffset in="crispMask" dx="8" dy="-5.5" result="shiftedMask" />
-                <feGaussianBlur in="shiftedMask" stdDeviation="5.5" result="shiftedSoft" />
-                <feComposite in="crispMask" in2="shiftedSoft" operator="out" result="shadeMask" />
-                <feFlood flood-color="#000230" flood-opacity="0.78" result="shadeColor" />
-                <feComposite in="shadeColor" in2="shadeMask" operator="in" result="subtleShade" />
-                <feMerge result="shadedBody">
-                    <feMergeNode in="baseBody" />
-                    <feMergeNode in="subtleShade" />
-                </feMerge>
-                <feComposite in="shadedBody" in2="crispMask" operator="in" />
-            </filter>
         </defs>
     </svg>
     <!-- Play trigger moved cleanly beneath the top-right action button (blue triangle) -->
@@ -962,8 +936,8 @@
     <section id="selected-work" class="relative bg-darkBg z-40 w-full h-[100dvh] overflow-hidden flex flex-col">
         <div class="absolute top-20 md:top-24 left-6 md:left-12 right-6 md:right-12 z-40 pointer-events-none flex flex-col">
             <div id="selected-title" class="flex flex-col text-4xl sm:text-5xl md:text-7xl lg:text-[7vw] font-bold tracking-tighter leading-[0.9] text-lightText uppercase pointer-events-none w-fit">
-                <div class="velocity-line interactive-el hover-text-fx pointer-events-auto" data-text="SELECTED"></div>
-                <div class="velocity-line interactive-el hover-text-fx pointer-events-auto" data-text="WORKS"></div>
+                <div class="velocity-line" data-text="SELECTED"></div>
+                <div class="velocity-line" data-text="WORKS"></div>
             </div>
             <!-- Row aligned with paragraph first line -->
             <div class="mt-6 sm:mt-8 md:mt-12 lg:mt-14 w-full flex flex-col sm:flex-row justify-between items-start select-none pointer-events-none gap-3 sm:gap-6">
@@ -1038,29 +1012,14 @@
         </div>
     </div>
     <!-- Statement Section with its own 3D Canvas (Layout & Typography matching theartofcinema.xyz) -->
-    <section id="statement" data-id="project-fit" class="relative w-full min-h-[100dvh] py-16 sm:py-20 md:py-24 bg-darkBg text-lightText flex items-center px-6 sm:px-12 md:px-16 lg:px-20 z-[48] overflow-hidden">
-        <div class="w-full max-w-[1360px] mx-auto my-auto flex flex-col md:flex-row items-center justify-between gap-10 md:gap-12 lg:gap-16">
-            <div class="relative w-full md:w-[56%] lg:w-[52%] max-w-[640px] flex flex-col z-20">
-                <p id="statement-desc-text" data-alias="fit-desc-text" class="statement-paragraph interactive-el uppercase text-[15px] sm:text-[17px] md:text-[20px] lg:text-[22px] xl:text-[25px] font-bold tracking-tight text-lightText opacity-90 leading-relaxed md:leading-[1.36] cursor-default relative">
-                    EVERY PROJECT DESERVES ITS OWN FIT. WE TAILOR EACH ONE FROM SCRATCH, CAREFULLY STITCHING EVERY FRAME TOGETHER WITH PASSION, PURPOSE, AND DEDICATION. WE BELIEVE GREAT WORK COMES FROM BRINGING TOGETHER THE RIGHT PEOPLE, IDEAS, AND PERSPECTIVES THAT ALIGN WITH THE VISION. EVERY DETAIL MATTERS, EVERY FRAME HAS A PURPOSE, AND EVERY PROJECT DESERVES THE CARE TO MAKE IT FEEL TRULY ITS OWN.
-                </p>
-            </div>
-            <!-- Looping Transparent Vector Runner with Chiaroscuro Lighting -->
-            <div class="w-full md:flex-1 flex items-center justify-center z-10 pointer-events-none select-none">
-                <div class="relative w-[165px] sm:w-[186px] md:w-[186px] lg:w-[213px] xl:w-[232px] aspect-[392/550] shrink-0 overflow-hidden">
-                    <video
-                        id="statement-bg-video"
-                        src="https://emjwdjdzbatvzljsouav.supabase.co/storage/v1/object/public/web%20asset/video/runtrans.webm"
-                        class="statement-runner-fx absolute top-[-8.18%] left-[-78.57%] w-[229.59%] max-w-none h-auto pointer-events-none select-none transform-gpu"
-                        autoplay
-                        loop
-                        muted
-                        playsinline
-                        preload="auto"
-                    ></video>
-                </div>
-            </div>
+    <section id="statement" data-id="project-fit" class="relative w-full min-h-[100dvh] py-16 sm:py-20 md:py-24 bg-darkBg text-lightText flex flex-col justify-center items-start px-6 sm:px-12 md:px-16 lg:px-20 z-[48] overflow-hidden">
+        <div class="relative w-full md:w-[50vw] lg:w-[46vw] max-w-[640px] my-auto flex flex-col z-20">
+            <p id="statement-desc-text" data-alias="fit-desc-text" class="statement-paragraph interactive-el uppercase text-[15px] sm:text-[17px] md:text-[20px] lg:text-[22px] xl:text-[25px] font-bold tracking-tight text-lightText opacity-90 leading-relaxed md:leading-[1.36] cursor-default relative">
+                EVERY PROJECT DESERVES ITS OWN FIT. WE TAILOR EACH ONE FROM SCRATCH, CAREFULLY STITCHING EVERY FRAME TOGETHER WITH PASSION, PURPOSE, AND DEDICATION. WE BELIEVE GREAT WORK COMES FROM BRINGING TOGETHER THE RIGHT PEOPLE, IDEAS, AND PERSPECTIVES THAT ALIGN WITH THE VISION. EVERY DETAIL MATTERS, EVERY FRAME HAS A PURPOSE, AND EVERY PROJECT DESERVES THE CARE TO MAKE IT FEEL TRULY ITS OWN.
+            </p>
         </div>
+        <!-- 3D Canvas 3 in Statement -->
+        <canvas id="statement-3d-canvas" class="absolute inset-0 w-full h-full pointer-events-none z-10"></canvas>
     </section>
     <!-- Contact Section -->
     <section id="contact" class="relative w-full h-[100dvh] bg-darkBg flex flex-col justify-between px-6 py-16 z-[60] overflow-hidden">
@@ -1079,7 +1038,7 @@
         </div>
     </section>
     <div id="root"></div>
-    <script type="module" src="./src/simbionApp.js?v=5.60"></script>
+    <script type="module" src="./src/simbionApp.js?v=5.65"></script>
     <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

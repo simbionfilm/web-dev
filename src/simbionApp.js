@@ -111,7 +111,7 @@ function startSimbionApp() {
 
     if (window.__simbionInitialized) return;
     window.__simbionInitialized = true;
-    window.__simbionVersion = '5.60';
+    window.__simbionVersion = '5.65';
 
     // Register Service Worker for free instant local caching of 3D frames & assets (production/preview only; skip dev host to prevent HTTP 429)
     if ('serviceWorker' in navigator) {
@@ -125,7 +125,7 @@ function startSimbionApp() {
                 }
                 return;
             }
-            navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
+            navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
                 .then((reg) => {
                     console.log('[Simbion Cache Engine] ServiceWorker active for zero-latency asset caching:', reg.scope);
                 })
@@ -3019,27 +3019,6 @@ function startSimbionApp() {
             soulTitleObserver.observe(document.getElementById('the-soul') || soulMotionTitleEl);
         }
 
-        // Reliable muted loop playback for Statement video
-        const statementBgVideoEl = document.getElementById('statement-bg-video');
-        if (statementBgVideoEl && statementBgVideoEl.tagName === 'VIDEO' && !window.__statementBgVideoBound) {
-            window.__statementBgVideoBound = true;
-            statementBgVideoEl.muted = true;
-            const tryPlayStatementVideo = () => {
-                const p = statementBgVideoEl.play();
-                if (p && typeof p.catch === 'function') p.catch(() => {});
-            };
-
-            const statementVideoObserver = new IntersectionObserver((entries) => {
-                entries.forEach(entry => {
-                    if (entry.isIntersecting) {
-                        tryPlayStatementVideo();
-                    } else {
-                        statementBgVideoEl.pause();
-                    }
-                });
-            }, { rootMargin: "200px" });
-            statementVideoObserver.observe(document.getElementById('statement') || statementBgVideoEl);
-        }
 
         // Cinematic self-gliding fullpage transitions: Hero ⇄ Video ⇄ About ⇄ Selected Work
         // Selected Work → The Soul → Statement → Contact remain 100% untouched & natural

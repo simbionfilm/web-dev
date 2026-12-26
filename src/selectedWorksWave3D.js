@@ -1103,24 +1103,25 @@ export function createSelectedWorksWave3D({
         return t * t * (3 - 2 * t);
     };
 
-    // 3-phase reference choreography: pronounced entry twist & upward tilt -> calm normal 3/4 center plateau -> dynamic spin-out exit & downward dip (0% 3D overlap)
+    // 3-phase reference choreography: centered wave crest at d=0, liked spin-in from right -> calm 3/4 center plateau -> fluid yaw + tilt exit to left (always front/sideways, never facing back, 0% 3D overlap)
     const computeCardTarget = (idx, wavePos, elapsedSec, isHovered, out) => {
         const d = idx - wavePos;
         const absD = Math.abs(d);
 
-        const entryFactor = d > 0 ? smoothstep(0.42, 2.4, d) : 0;
-        const exitFactor = d < 0 ? smoothstep(0.42, 2.4, -d) : 0;
+        const entryFactor = d > 0 ? smoothstep(0.32, 2.05, d) : 0;
+        const exitFactor = d < 0 ? smoothstep(0.28, 1.85, -d) : 0;
 
         const x = d * SPACING + Math.sin(d * 0.40) * 0.05;
         const floatY = isSoftwareGl ? 0 : Math.sin(elapsedSec * 1.1 + idx * 0.72) * 0.020;
         const floatTilt = isSoftwareGl ? 0 : Math.cos(elapsedSec * 0.9 + idx * 0.85) * 0.012;
 
-        let y = Math.sin(d * 0.62) * 0.42 + Math.cos(d * 0.28) * 0.10 - 0.08 + floatY;
-        const z = Math.cos(d * 0.38) * 0.68 - Math.min(2.5, absD * 0.12);
+        // Symmetric cosine wave crest peaking dead-center at d = 0
+        let y = Math.cos(d * 0.72) * 0.34 - 0.14 - Math.min(0.26, absD * 0.055) + floatY;
+        const z = Math.cos(d * 0.42) * 0.68 - Math.min(2.4, absD * 0.12);
 
-        const rotY = -0.58 - 0.56 * entryFactor - 0.88 * exitFactor;
-        const rotX = -0.14 - 0.26 * entryFactor + 0.38 * exitFactor + Math.cos(d * 0.52) * 0.05 + floatTilt;
-        const rotZ = 0.04 + 0.24 * entryFactor - 0.30 * exitFactor + Math.sin(d * 0.58) * 0.05 + floatTilt * 0.5;
+        const rotY = -0.58 - 1.02 * entryFactor - 0.36 * exitFactor;
+        const rotX = -0.10 - 0.42 * entryFactor + 0.28 * exitFactor + Math.cos(d * 0.52) * 0.04 + floatTilt;
+        const rotZ = 0.02 + 0.38 * entryFactor - 0.26 * exitFactor + Math.sin(d * 0.58) * 0.04 + floatTilt * 0.5;
         const sc = 0.91 + 0.09 * Math.exp(-(d * d) * 0.30);
 
         if (isHovered) {
