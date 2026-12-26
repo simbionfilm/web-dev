@@ -819,14 +819,14 @@
     <div class="custom-cursor" id="custom-cursor" data-label="WATCH"></div>
     
     <!-- Left Scroll Indicator (Hidden on mobile phones, active on Tablet/iPad & Desktop) -->
-    <aside id="left-scroll-indicator" class="hidden sm:flex fixed left-0 sm:left-1 md:left-1.5 lg:left-2 top-[48px] sm:top-[60px] md:top-[75px] bottom-3 sm:bottom-5 md:bottom-8 z-[120] flex-col items-center pointer-events-none opacity-0 select-none w-10 sm:w-14 md:w-20 lg:w-24" aria-label="Page Scroll Progress">
+    <aside id="left-scroll-indicator" class="hidden sm:flex fixed left-0 sm:left-1 md:left-1.5 lg:left-2 top-[48px] sm:top-[60px] md:top-[75px] bottom-3 sm:bottom-5 md:bottom-8 z-[120] flex-col items-center pointer-events-none select-none w-10 sm:w-14 md:w-20 lg:w-24" aria-label="Page Scroll Progress">
         <div id="scroll-track-container" class="relative w-full h-full flex justify-center pointer-events-none">
             <div id="falling-cameraman-runner" class="absolute left-1/2 -translate-x-1/2 top-0 pointer-events-none flex flex-col items-center z-30 will-change-transform">
                 <div class="relative flex items-center justify-center pointer-events-none">
-                    <img src="orang jatuh.gif" 
+                    <img src="https://emjwdjdzbatvzljsouav.supabase.co/storage/v1/object/public/web%20asset/game%20asset/orang%20jatuh.gif" 
                          alt="Falling Cameraman Indicator" 
                          class="falling-cameraman-blue transform rotate-[-6deg] w-[50px] sm:w-[85px] md:w-[130px] lg:w-[190px] h-auto max-w-[190px]"
-                         onerror="this.onerror=null; this.src='https://placehold.co/120x120/000AC2/FFFFFF?text=CAMERAMAN';">
+                         onerror="const paths=['./orang jatuh.gif','orang jatuh.gif','assets/orang jatuh.gif'];let i=this.dataset.retryIdx?parseInt(this.dataset.retryIdx):0;if(i<paths.length){this.dataset.retryIdx=i+1;this.src=paths[i];}else{this.onerror=null;this.src='https://placehold.co/120x120/000AC2/FFFFFF?text=CAMERAMAN';}">
                 </div>
             </div>
         </div>

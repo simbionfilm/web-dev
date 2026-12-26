@@ -1,5 +1,5 @@
 // Simbion Film High-Performance Asset & 3D Frame Caching Service Worker (100% Free)
-const CACHE_NAME = 'simbion-cache-v25';
+const CACHE_NAME = 'simbion-cache-v27';
 
 // Static external CDN assets to pre-cache immediately on install
 const PRECACHE_ASSETS = [

@@ -107,7 +107,7 @@ function startSimbionApp() {
 
     if (window.__simbionInitialized) return;
     window.__simbionInitialized = true;
-    window.__simbionVersion = '5.68';
+    window.__simbionVersion = '5.70';
 
     // Register Service Worker for free instant local caching of 3D frames & assets (production/preview only; skip dev host to prevent HTTP 429)
     if ('serviceWorker' in navigator) {
@@ -2514,8 +2514,11 @@ function startSimbionApp() {
 
     function measureScrollTrack() {
         if (trackContainer && runner) {
-            cachedTrackHeight = trackContainer.clientHeight;
-            cachedRunnerHeight = runner.offsetHeight || 72;
+            cachedTrackHeight = trackContainer.clientHeight > 20 ? trackContainer.clientHeight : (window.innerHeight - 140);
+            cachedRunnerHeight = runner.offsetHeight || 80;
+        } else {
+            cachedTrackHeight = window.innerHeight - 140;
+            cachedRunnerHeight = 80;
         }
     }
     measureScrollTrack();
