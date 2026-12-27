@@ -1059,6 +1059,7 @@ export function createSelectedWorksWave3D({
             posX: index * SPACING,
             posY: -0.14,
             posZ: 0,
+            hoverLift: 0,
             rotX: 0,
             rotY: 0,
             rotZ: 0,
@@ -1084,7 +1085,6 @@ export function createSelectedWorksWave3D({
     let currentWavePos = -wavePad;
     let hoveredIndex = -1;
     let activeFocusKey = '';
-    let lastRaycastTime = 0;
 
     const pointerNdc = new THREE.Vector2(0, 0);
     const smoothPointer = new THREE.Vector2(0, 0);
@@ -1104,7 +1104,7 @@ export function createSelectedWorksWave3D({
     };
 
     // 3-phase reference choreography: centered wave crest at d=0, liked spin-in from right -> calm 3/4 center plateau -> fluid yaw + tilt exit to left (always front/sideways, never facing back, 0% 3D overlap)
-    const computeCardTarget = (idx, wavePos, elapsedSec, isHovered, out) => {
+    const computeCardTarget = (idx, wavePos, elapsedSec, out) => {
         const d = idx - wavePos;
         const absD = Math.abs(d);
 
@@ -1116,17 +1116,13 @@ export function createSelectedWorksWave3D({
         const floatTilt = isSoftwareGl ? 0 : Math.cos(elapsedSec * 0.9 + idx * 0.85) * 0.012;
 
         // Symmetric cosine wave crest peaking dead-center at d = 0
-        let y = Math.cos(d * 0.72) * 0.34 - 0.14 - Math.min(0.26, absD * 0.055) + floatY;
+        const y = Math.cos(d * 0.72) * 0.34 - 0.14 - Math.min(0.26, absD * 0.055) + floatY;
         const z = Math.cos(d * 0.42) * 0.68 - Math.min(2.4, absD * 0.12);
 
         const rotY = -0.58 - 1.02 * entryFactor - 0.36 * exitFactor;
         const rotX = -0.10 - 0.42 * entryFactor + 0.28 * exitFactor + Math.cos(d * 0.52) * 0.04 + floatTilt;
         const rotZ = 0.02 + 0.38 * entryFactor - 0.26 * exitFactor + Math.sin(d * 0.58) * 0.04 + floatTilt * 0.5;
         const sc = 0.91 + 0.09 * Math.exp(-(d * d) * 0.30);
-
-        if (isHovered) {
-            y += 0.30;
-        }
 
         out.x = x;
         out.y = y;
@@ -1139,10 +1135,11 @@ export function createSelectedWorksWave3D({
 
     const _scratchTarget = { x: 0, y: 0, z: 0, rotX: 0, rotY: 0, rotZ: 0, scale: 1 };
     cases.forEach((c) => {
-        computeCardTarget(c.index, currentWavePos, 0, false, _scratchTarget);
+        computeCardTarget(c.index, currentWavePos, 0, _scratchTarget);
         c.posX = _scratchTarget.x;
         c.posY = _scratchTarget.y;
         c.posZ = _scratchTarget.z;
+        c.hoverLift = 0;
         c.rotX = _scratchTarget.rotX;
         c.rotY = _scratchTarget.rotY;
         c.rotZ = _scratchTarget.rotZ;
@@ -1156,19 +1153,10 @@ export function createSelectedWorksWave3D({
         onFocusChange(null, -1, cases.length, false);
     }
 
-    const performRaycast = (clientX, clientY) => {
-        const rect = renderer.domElement.getBoundingClientRect();
-        if (rect.width <= 0 || rect.height <= 0) return -1;
-        pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
-        pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
-        raycaster.setFromCamera(pointerNdc, camera);
-        const hits = raycaster.intersectObjects(hitMeshes, false);
-        return hits.length > 0 ? hits[0].object.userData.caseIndex : -1;
-    };
-
     const setHoveredCase = (nextIdx) => {
         if (hoveredIndex === nextIdx) return;
         hoveredIndex = nextIdx;
+        mountEl.classList.toggle('is-cd-hovered', hoveredIndex >= 0);
         if (typeof onHoverChange === 'function') {
             onHoverChange(hoveredIndex >= 0 ? cases[hoveredIndex] : null);
         }
@@ -1177,17 +1165,41 @@ export function createSelectedWorksWave3D({
     let pointerDownX = 0;
     let pointerDownY = 0;
     let pointerMoved = false;
+    let cachedCanvasRect = renderer.domElement.getBoundingClientRect();
+
+    const refreshCanvasRect = () => {
+        if (isDisposed) return;
+        cachedCanvasRect = renderer.domElement.getBoundingClientRect();
+    };
+
+    const updatePointerNdcFromEvent = (clientX, clientY) => {
+        const rect = cachedCanvasRect;
+        if (!rect || rect.width <= 0 || rect.height <= 0) return false;
+        pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+        pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+        return true;
+    };
+
+    const performRaycastFromNdc = () => {
+        raycaster.setFromCamera(pointerNdc, camera);
+        const hits = raycaster.intersectObjects(hitMeshes, false);
+        return hits.length > 0 ? hits[0].object.userData.caseIndex : -1;
+    };
+
+    const onPointerEnter = (e) => {
+        refreshCanvasRect();
+        if (updatePointerNdcFromEvent(e.clientX, e.clientY)) {
+            setHoveredCase(performRaycastFromNdc());
+            requestWake();
+        }
+    };
 
     const onPointerMove = (e) => {
-        const rect = renderer.domElement.getBoundingClientRect();
-        if (rect.width > 0 && rect.height > 0) {
-            pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-            pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        if (!cachedCanvasRect || cachedCanvasRect.width <= 0) {
+            refreshCanvasRect();
         }
-        const now = performance.now();
-        if (now - lastRaycastTime >= 35) {
-            lastRaycastTime = now;
-            setHoveredCase(performRaycast(e.clientX, e.clientY));
+        if (updatePointerNdcFromEvent(e.clientX, e.clientY)) {
+            setHoveredCase(performRaycastFromNdc());
         }
         requestWake();
     };
@@ -1202,12 +1214,15 @@ export function createSelectedWorksWave3D({
         pointerDownX = e.clientX;
         pointerDownY = e.clientY;
         pointerMoved = false;
+        refreshCanvasRect();
     };
 
     const onPointerUp = (e) => {
         const dist = Math.hypot(e.clientX - pointerDownX, e.clientY - pointerDownY);
         if (dist > 10 || pointerMoved) return;
-        const hitIdx = performRaycast(e.clientX, e.clientY);
+        refreshCanvasRect();
+        if (!updatePointerNdcFromEvent(e.clientX, e.clientY)) return;
+        const hitIdx = performRaycastFromNdc();
         if (hitIdx >= 0 && cases[hitIdx] && typeof onSelectVideo === 'function') {
             onSelectVideo(cases[hitIdx].item, cases[hitIdx].index);
         }
@@ -1229,6 +1244,7 @@ export function createSelectedWorksWave3D({
         }
     };
 
+    renderer.domElement.addEventListener('pointerenter', onPointerEnter, { passive: true });
     renderer.domElement.addEventListener('pointermove', onPointerMove, { passive: true });
     renderer.domElement.addEventListener('pointerleave', onPointerLeave, { passive: true });
     renderer.domElement.addEventListener('pointerdown', onPointerDown, { passive: true });
@@ -1245,6 +1261,7 @@ export function createSelectedWorksWave3D({
         camera.updateProjectionMatrix();
         renderer.setSize(width, height);
         renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+        refreshCanvasRect();
         renderer.render(scene, camera);
         requestWake();
     };
@@ -1320,7 +1337,7 @@ export function createSelectedWorksWave3D({
         for (let i = 0; i < cases.length; i++) {
             const c = cases[i];
             const isHovered = i === hoveredIndex;
-            computeCardTarget(i, currentWavePos, elapsedSec, isHovered, _scratchTarget);
+            computeCardTarget(i, currentWavePos, elapsedSec, _scratchTarget);
 
             const distToCenter = Math.abs(i - currentWavePos);
             if (distToCenter < nearestDist) {
@@ -1328,7 +1345,7 @@ export function createSelectedWorksWave3D({
                 nearestIdx = i;
             }
 
-            const dampSpeed = isHovered ? 12 : 9;
+            const dampSpeed = 9;
             c.posX = THREE.MathUtils.damp(c.posX, _scratchTarget.x, dampSpeed, dt);
             c.posY = THREE.MathUtils.damp(c.posY, _scratchTarget.y, dampSpeed, dt);
             c.posZ = THREE.MathUtils.damp(c.posZ, _scratchTarget.z, dampSpeed, dt);
@@ -1337,14 +1354,21 @@ export function createSelectedWorksWave3D({
             c.rotZ = THREE.MathUtils.damp(c.rotZ, _scratchTarget.rotZ, dampSpeed, dt);
             c.scale = THREE.MathUtils.damp(c.scale, _scratchTarget.scale, dampSpeed, dt);
 
-            c.group.position.set(c.posX, c.posY, c.posZ);
+            // Smooth eased hover lift without 1-frame snap, paired with 0ms raycast detection
+            const prevHoverLift = c.hoverLift;
+            const targetHoverLift = isHovered ? 0.30 : 0;
+            c.hoverLift = THREE.MathUtils.damp(c.hoverLift, targetHoverLift, isHovered ? 14 : 9.5, dt);
+            if (!isHovered && c.hoverLift < 0.0005) c.hoverLift = 0;
+
+            c.group.position.set(c.posX, c.posY + c.hoverLift, c.posZ);
             c.group.rotation.set(c.rotX, c.rotY, c.rotZ);
             c.group.scale.setScalar(c.scale);
 
-            c.hitMesh.position.y = isHovered ? -0.18 : 0;
+            c.hitMesh.position.y = -c.hoverLift;
 
             maxMotion = Math.max(
                 maxMotion,
+                Math.abs(c.hoverLift - prevHoverLift),
                 Math.abs(c.posY - _scratchTarget.y),
                 Math.abs(c.posZ - _scratchTarget.z),
                 Math.abs(c.rotY - _scratchTarget.rotY)
@@ -1405,11 +1429,17 @@ export function createSelectedWorksWave3D({
             targetProgress = clamped;
             requestWake();
         },
+        getInitialCdProgress() {
+            const totalSpan = Math.max(0, cases.length - 1) + wavePad * 2;
+            return totalSpan > 0 ? Math.min(0.28, (wavePad + 0.45) / totalSpan) : 0.17;
+        },
         refresh: handleResize,
         dispose() {
             isDisposed = true;
+            mountEl.classList.remove('is-cd-hovered');
             cancelAnimationFrame(frameId);
             clearTimeout(frameId);
+            renderer.domElement.removeEventListener('pointerenter', onPointerEnter);
             renderer.domElement.removeEventListener('pointermove', onPointerMove);
             renderer.domElement.removeEventListener('pointerleave', onPointerLeave);
             renderer.domElement.removeEventListener('pointerdown', onPointerDown);

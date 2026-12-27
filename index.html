@@ -56,6 +56,7 @@
         #video-modal:not(.pointer-events-none) button { cursor: pointer !important; }
         body.video-modal-open .custom-cursor,
         body.bts-lightbox-open .custom-cursor { opacity: 0 !important; pointer-events: none !important; }
+        body.cd-stage-hover .custom-cursor { opacity: 0 !important; pointer-events: none !important; transition: none !important; }
         #bts-lightbox:not(.pointer-events-none), #bts-lightbox:not(.pointer-events-none) * { cursor: auto !important; }
         #bts-lightbox:not(.pointer-events-none) button { cursor: pointer !important; }
         @media (pointer: coarse), (hover: none), (max-width: 1024px) {
@@ -116,32 +117,48 @@
             position: fixed;
             top: 0;
             left: 0;
-            width: 31px;
-            height: 15px;
-            background-color: white;
-            border-radius: 50%;
+            width: 78px;
+            height: 28px;
+            margin-left: -39px;
+            margin-top: -14px;
             pointer-events: none;
             z-index: 9999;
-            mix-blend-mode: difference;
-            transform: translate3d(-100px, -100px, 0) translate(-50%, -50%);
-            transition: width 0.25s cubic-bezier(0.16, 1, 0.3, 1), height 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-radius 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-            will-change: transform, width, height;
+            transform: translate3d(-120px, -120px, 0);
+            will-change: transform;
+            contain: layout style;
             display: flex;
             align-items: center;
             justify-content: center;
         }
-        .custom-cursor.cursor-hover-active {
-            width: auto;
-            min-width: 70px;
+        .custom-cursor::before {
+            content: '';
+            position: absolute;
+            width: 31px;
+            height: 15px;
+            background-color: rgba(242, 242, 242, 0.94);
+            border-radius: 999px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+            transform: scale(1);
+            opacity: 1;
+            transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease;
+            will-change: transform, opacity;
+        }
+        .custom-cursor.cursor-hover-active::before {
+            transform: scale(1.8, 1.6);
+            opacity: 0;
+        }
+        .custom-cursor::after {
+            content: attr(data-label);
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 72px;
             height: 28px;
             padding: 0 14px;
-            border-radius: 14px;
-            mix-blend-mode: normal;
-            background-color: rgba(222, 222, 222, 0.95);
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
-        }
-        .custom-cursor.cursor-hover-active::after {
-            content: attr(data-label);
+            border-radius: 999px;
+            background-color: rgba(222, 222, 222, 0.96);
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.38);
             font-family: inherit;
             font-size: 10px;
             font-weight: 700;
@@ -149,6 +166,14 @@
             text-transform: uppercase;
             color: #0a0a0a;
             white-space: nowrap;
+            opacity: 0;
+            transform: scale(0.68);
+            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease;
+            will-change: transform, opacity;
+        }
+        .custom-cursor.cursor-hover-active::after {
+            opacity: 1;
+            transform: scale(1);
         }
         .header-blur-mask {
             position: fixed;
@@ -289,11 +314,15 @@
             inset: 0;
             width: 100%;
             height: 100%;
-            cursor: none !important;
+            cursor: default !important;
         }
         #wave-3d-canvas-mount canvas {
-            cursor: none !important;
+            cursor: default !important;
             touch-action: pan-y;
+        }
+        #wave-3d-canvas-mount.is-cd-hovered,
+        #wave-3d-canvas-mount.is-cd-hovered canvas {
+            cursor: pointer !important;
         }
         @media (pointer: coarse), (hover: none), (max-width: 1024px) {
             #wave-3d-canvas-mount,
@@ -502,6 +531,192 @@
         #left-scroll-indicator.is-hidden-bottom,
         body.video-modal-open #left-scroll-indicator,
         body.bts-lightbox-open #left-scroll-indicator {
+            opacity: 0 !important;
+            pointer-events: none !important;
+        }
+        /* Bottom-left Back to the First Scene: torn Simbion blue gaffer tape sticker (lifts in sync with #chat-balloon on #contact) */
+        #back-to-scene-btn {
+            opacity: 0;
+            pointer-events: none;
+            transform: translate3d(0, 8px, 0);
+            transition: bottom 0.7s ease-in-out, opacity 0.5s ease, transform 0.5s ease;
+            filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.52));
+        }
+        #back-to-scene-btn.is-visible {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translate3d(0, 0, 0);
+        }
+        #back-to-scene-btn .back-tape-strip {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 30px;
+            background: linear-gradient(180deg, rgba(28, 72, 238, 0.96) 0%, rgba(0, 10, 194, 0.95) 56%, rgba(6, 22, 168, 0.96) 100%);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(0, 0, 0, 0.28);
+            color: #EDEDED;
+            transform: rotate(-1.2deg);
+            transform-origin: center center;
+            transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), filter 0.3s ease;
+            clip-path: polygon(
+                1.6% 4%,
+                98.2% 1%,
+                99.7% 23%,
+                98.0% 41%,
+                100% 60%,
+                98.3% 81%,
+                99.5% 98%,
+                1.9% 99%,
+                0% 79%,
+                1.7% 61%,
+                0.2% 40%,
+                1.9% 21%
+            );
+        }
+        @media (min-width: 640px) {
+            #back-to-scene-btn .back-tape-strip {
+                min-height: 33px;
+            }
+        }
+        #back-to-scene-btn.is-visible:hover .back-tape-strip {
+            transform: rotate(0deg) scale(1.04);
+            filter: brightness(1.08);
+        }
+        body.video-modal-open #back-to-scene-btn,
+        body.bts-lightbox-open #back-to-scene-btn {
+            opacity: 0 !important;
+            pointer-events: none !important;
+        }
+        /* Top-right post-hero hamburger menu */
+        #top-nav-action-wrap {
+            min-width: 34px;
+            min-height: 28px;
+        }
+        #site-menu-btn {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 34px;
+            height: 28px;
+            display: none;
+            opacity: 0;
+            pointer-events: none;
+            flex-direction: column;
+            align-items: flex-end;
+            justify-content: center;
+            gap: 5px;
+            background: transparent;
+            border: 0;
+            padding: 0;
+            overflow: visible;
+            cursor: pointer;
+        }
+        #site-menu-btn .hamburger-line {
+            display: block;
+            width: 24px;
+            height: 2px;
+            background-color: #DEDEDE;
+            border-radius: 999px;
+            transition: transform 0.42s cubic-bezier(0.22, 1.15, 0.36, 1), opacity 0.26s ease, width 0.38s ease, background-color 0.2s ease;
+            transform-origin: center;
+        }
+        #site-menu-btn:hover .hamburger-line {
+            background-color: #000AC2;
+        }
+        #site-menu-btn.is-open .hamburger-line:nth-child(1) {
+            transform: translate3d(0, 7px, 0) rotate(45deg);
+        }
+        #site-menu-btn.is-open .hamburger-line:nth-child(2) {
+            opacity: 0;
+            width: 0;
+        }
+        #site-menu-btn.is-open .hamburger-line:nth-child(3) {
+            transform: translate3d(0, -7px, 0) rotate(-45deg);
+        }
+        /* Seamless macOS Dock / Genie menu driven by a single continuous GSAP timeline; CSS handles Dock hover magnification */
+        #site-menu-panel {
+            position: fixed;
+            top: 38px;
+            right: 41px;
+            width: 0;
+            height: 0;
+            overflow: visible;
+            pointer-events: none;
+            z-index: 112;
+            --hub-gap: 28px;
+        }
+        @media (min-width: 640px) {
+            #site-menu-panel {
+                --hub-gap: 34px;
+            }
+        }
+        #site-menu-panel .site-menu-link {
+            position: absolute;
+            top: 0;
+            right: var(--hub-gap);
+            white-space: nowrap;
+            background: transparent;
+            border: 0;
+            padding: 3px 6px;
+            cursor: pointer;
+            pointer-events: none;
+            opacity: 0;
+            will-change: transform, opacity;
+            transform-origin: right center;
+        }
+        #site-menu-panel.is-open .site-menu-link {
+            pointer-events: auto;
+        }
+        #site-menu-panel .site-menu-text {
+            display: inline-block;
+            color: #DEDEDE;
+            font-size: 13px;
+            font-weight: 700;
+            line-height: 1.05;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            text-shadow: 0 2px 14px rgba(0, 0, 0, 0.85);
+            transform-origin: right center;
+            will-change: transform, opacity;
+        }
+        #site-menu-panel.is-hover-ready .site-menu-text {
+            transition:
+                transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+                color 0.22s ease,
+                opacity 0.26s ease;
+        }
+        @media (min-width: 640px) {
+            #site-menu-panel .site-menu-text {
+                font-size: 16px;
+            }
+        }
+
+        /* Dock-style hover magnification: hovered item zooms in Simbion blue, siblings shrink & dim */
+        #site-menu-panel.is-open.is-hover-ready:has(.site-menu-link:hover) .site-menu-link:not(:hover) .site-menu-text,
+        #site-menu-panel.is-open.is-hover-ready:has(.site-menu-link:focus-visible) .site-menu-link:not(:focus-visible) .site-menu-text {
+            transform: scale(0.84);
+            opacity: 0.44;
+        }
+        #site-menu-panel.is-open.is-hover-ready .site-menu-link:hover .site-menu-text,
+        #site-menu-panel.is-open.is-hover-ready .site-menu-link:focus-visible .site-menu-text {
+            color: #000AC2;
+            opacity: 1;
+            transform: scale(1.32);
+        }
+        #site-menu-panel.is-open .site-menu-link:focus-visible {
+            outline: none;
+        }
+        #play-hint {
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+        body.site-menu-open #play-hint {
+            opacity: 0 !important;
+            pointer-events: none !important;
+            transform: scale(0.85);
+        }
+        body.video-modal-open #top-nav-action-wrap,
+        body.bts-lightbox-open #top-nav-action-wrap {
             opacity: 0 !important;
             pointer-events: none !important;
         }
@@ -944,6 +1159,18 @@
             </svg>
         </div>
     </aside>
+
+    <!-- Bottom-left Back to the First Scene: torn Simbion blue tape (lifts in sync with ANYTHING ON YOUR MIND on #contact) -->
+    <button id="back-to-scene-btn" type="button" class="fixed left-6 bottom-12 md:bottom-16 z-[120] flex items-center cursor-pointer interactive-el select-none" aria-label="Back to the first scene">
+        <span class="back-tape-strip px-4 sm:px-5 py-2 sm:py-2.5">
+            <span class="hidden sm:inline-block font-bold uppercase text-[8px] md:text-[9px] tracking-[0.14em] leading-none text-lightText whitespace-nowrap">BACK TO THE FIRST SCENE</span>
+            <span class="sm:hidden flex items-center justify-center" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4">
+                    <path d="M12 20V5M12 5L6 11M12 5L18 11" stroke="#EDEDED" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </span>
+        </span>
+    </button>
     
     <div class="header-blur-mask"></div>
     <!-- Chat Widget -->
@@ -989,10 +1216,10 @@
         </div>
     </div>
     <!-- Navigation Header -->
-    <nav class="fixed top-0 w-full z-[100] p-6 mix-blend-difference flex justify-between items-start pointer-events-none text-xs md:text-sm tracking-widest text-lightText">
+    <nav class="fixed top-0 left-0 w-full z-[105] p-6 flex justify-between items-start pointer-events-none text-xs md:text-sm tracking-widest text-lightText">
         <div class="pointer-events-auto flex flex-col gap-1">
-            <a href="#hero" class="">
-                <img src="LOGOmuter.gif" alt="SIMBION FILM" class="h-[17px] md:h-[23px] w-auto object-contain" onerror="this.onerror=null; this.src='https://placehold.co/120x30/0a0a0a/dedede?text=SIMBION';">
+            <a href="#hero" class="block">
+                <img src="LOGOmuter.gif" alt="SIMBION FILM" class="block h-[17px] md:h-[23px] w-auto min-w-[46px] object-contain opacity-100" onerror="this.onerror=null; this.src='https://placehold.co/120x30/0a0a0a/dedede?text=SIMBION';">
             </a>
         </div>
     </nav>
@@ -1142,7 +1369,7 @@
         </div>
     </section>
     <div id="root"></div>
-    <script type="module" src="./src/simbionApp.js?v=5.77"></script>
+    <script type="module" src="./src/simbionApp.js?v=5.96"></script>
     <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

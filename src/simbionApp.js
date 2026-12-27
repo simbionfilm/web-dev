@@ -107,7 +107,7 @@ function startSimbionApp() {
 
     if (window.__simbionInitialized) return;
     window.__simbionInitialized = true;
-    window.__simbionVersion = '5.77';
+    window.__simbionVersion = '5.96';
 
     // Register Service Worker for free instant local caching of 3D frames & assets (production/preview only; skip dev host to prevent HTTP 429)
     if ('serviceWorker' in navigator) {
@@ -1101,24 +1101,26 @@ function startSimbionApp() {
         init3DCanvasSequence();
     }
 
-    // Custom Cursor Logic
+    // Custom Cursor Logic (instant zero-frame-delay GPU positioning)
     const cursor = document.getElementById('custom-cursor');
     const isDesktop = window.matchMedia("(pointer: fine) and (hover: hover) and (min-width: 1025px)").matches;
 
     if (isDesktop && cursor) {
-        let mouseX = -100, mouseY = -100;
-        let cursorRaf = null;
-
-        const renderCursor = () => {
-            cursor.style.transform = `translate3d(${mouseX}px, ${mouseY}px, 0) translate(-50%, -50%)`;
-            cursorRaf = null;
-        };
-
-        window.addEventListener('mousemove', (e) => {
-            mouseX = e.clientX;
-            mouseY = e.clientY;
-            if (!cursorRaf) {
-                cursorRaf = requestAnimationFrame(renderCursor);
+        let isOverCdStage = false;
+        window.addEventListener('pointermove', (e) => {
+            const nextOverCdStage = Boolean(
+                e.target && typeof e.target.closest === 'function' && e.target.closest('#wave-3d-canvas-mount')
+            );
+            if (nextOverCdStage !== isOverCdStage) {
+                isOverCdStage = nextOverCdStage;
+                document.body.classList.toggle('cd-stage-hover', nextOverCdStage);
+                if (nextOverCdStage) {
+                    cursor.classList.remove('cursor-hover-active');
+                    cursor.removeAttribute('data-label');
+                }
+            }
+            if (!nextOverCdStage) {
+                cursor.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
             }
         }, { passive: true });
     }
@@ -1173,56 +1175,329 @@ function startSimbionApp() {
     const cmsData = defaultCMS;
 
     let headerSceneState = 'hero';
+    let isSiteMenuOpen = false;
+    let menuOpenedScrollY = 0;
+    let ignoreMenuScrollCloseUntil = 0;
+    let menuGenieTl = null;
+    let menuStackTl = null;
+    let hasMenuEntered = false;
+
+    function getSiteMenuFanSlots() {
+        if (window.innerWidth >= 640) {
+            return [
+                { x: 0,  y: 0,  r: 0   },
+                { x: 2,  y: 26, r: -10 },
+                { x: 6,  y: 54, r: -20 },
+                { x: 12, y: 84, r: -30 }
+            ];
+        }
+        return [
+            { x: 0,  y: 0,  r: 0   },
+            { x: 2,  y: 23, r: -10 },
+            { x: 6,  y: 47, r: -20 },
+            { x: 11, y: 73, r: -30 }
+        ];
+    }
+
+    function clearMenuLogStack(menuBtn) {
+        if (menuStackTl) {
+            menuStackTl.kill();
+            menuStackTl = null;
+        }
+        if (!menuBtn || !window.gsap) return;
+        const lines = Array.from(menuBtn.querySelectorAll('.hamburger-line'));
+        if (lines.length === 0) return;
+        gsap.killTweensOf(lines);
+        gsap.set(lines, { clearProps: 'transform,opacity,scaleX,scaleY,transformOrigin' });
+        lines.forEach((line) => {
+            line.style.transition = '';
+        });
+    }
+
+    function playMenuLogStackEntrance(menuBtn) {
+        if (!menuBtn || !window.gsap) return;
+        const lines = Array.from(menuBtn.querySelectorAll('.hamburger-line'));
+        if (lines.length < 3) return;
+        clearMenuLogStack(menuBtn);
+
+        // Smooth center-out rotational unfold into 3 horizontal bars (mirrors X->3-bar closing motion without showing an X)
+        const [topBar, midBar, botBar] = lines;
+
+        lines.forEach((line) => {
+            line.style.transition = 'none';
+        });
+
+        const tl = gsap.timeline({
+            onComplete: () => {
+                menuStackTl = null;
+                gsap.set(lines, { clearProps: 'transform,opacity,scaleX,scaleY,transformOrigin' });
+                lines.forEach((line) => {
+                    line.style.transition = '';
+                });
+            }
+        });
+        menuStackTl = tl;
+
+        gsap.set(topBar, { y: 4,  rotation: 12,  scaleX: 0.35, opacity: 0, transformOrigin: 'center center' });
+        gsap.set(midBar, { y: 0,  rotation: 0,   scaleX: 0,    opacity: 0, transformOrigin: 'center center' });
+        gsap.set(botBar, { y: -4, rotation: -12, scaleX: 0.35, opacity: 0, transformOrigin: 'center center' });
+
+        tl.to([topBar, botBar], { opacity: 1, duration: 0.16, ease: 'power2.out' }, 0)
+          .to(topBar, { y: 0, rotation: 0, scaleX: 1, duration: 0.44, ease: 'back.out(1.35)' }, 0)
+          .to(botBar, { y: 0, rotation: 0, scaleX: 1, duration: 0.44, ease: 'back.out(1.35)' }, 0)
+          .to(midBar, { opacity: 1, duration: 0.16, ease: 'power2.out' }, 0.04)
+          .to(midBar, { scaleX: 1, duration: 0.4, ease: 'power3.out' }, 0.04);
+    }
+
+    function setSiteMenuOpen(open) {
+        const nextOpen = Boolean(open);
+        const wasOpen = isSiteMenuOpen;
+        const menuBtn = document.getElementById('site-menu-btn');
+        const menuPanel = document.getElementById('site-menu-panel');
+        if (nextOpen === wasOpen && !menuGenieTl) return;
+        if (nextOpen && !wasOpen) {
+            menuOpenedScrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
+        }
+        isSiteMenuOpen = nextOpen;
+        document.body.classList.toggle('site-menu-open', nextOpen);
+
+        if (menuBtn) {
+            if (nextOpen) {
+                clearMenuLogStack(menuBtn);
+            }
+            menuBtn.classList.toggle('is-open', nextOpen);
+            menuBtn.setAttribute('aria-expanded', nextOpen ? 'true' : 'false');
+            menuBtn.setAttribute('aria-label', nextOpen ? 'Close menu' : 'Open menu');
+            if ((nextOpen || wasOpen) && window.gsap) {
+                gsap.killTweensOf(menuBtn);
+                const dir = nextOpen ? 1 : -1;
+                gsap.fromTo(
+                    menuBtn,
+                    { scaleX: 1, scaleY: 1, skewY: 0 },
+                    {
+                        scaleX: 1.16,
+                        scaleY: 0.88,
+                        skewY: dir * 8,
+                        duration: 0.13,
+                        ease: 'power2.out',
+                        onComplete: () => {
+                            gsap.to(menuBtn, {
+                                scaleX: 1,
+                                scaleY: 1,
+                                skewY: 0,
+                                duration: 0.44,
+                                ease: 'power3.out'
+                            });
+                        }
+                    }
+                );
+            }
+        }
+
+        if (!menuPanel) return;
+        const links = Array.from(menuPanel.querySelectorAll('.site-menu-link'));
+        const texts = Array.from(menuPanel.querySelectorAll('.site-menu-text'));
+        const slots = getSiteMenuFanSlots();
+
+        if (menuGenieTl) {
+            menuGenieTl.kill();
+            menuGenieTl = null;
+        }
+
+        if (!window.gsap) {
+            menuPanel.classList.toggle('is-open', nextOpen);
+            menuPanel.classList.toggle('is-hover-ready', nextOpen);
+            menuPanel.setAttribute('aria-hidden', nextOpen ? 'false' : 'true');
+            links.forEach((el, i) => {
+                el.style.opacity = nextOpen ? '1' : '0';
+                el.style.transform = `translate3d(${slots[i].x}px, ${slots[i].y}px, 0) translateY(-50%) rotate(${slots[i].r}deg)`;
+            });
+            return;
+        }
+
+        if (nextOpen) {
+            menuPanel.classList.add('is-open');
+            menuPanel.classList.remove('is-hover-ready');
+            menuPanel.setAttribute('aria-hidden', 'false');
+            gsap.killTweensOf(links);
+            gsap.killTweensOf(texts);
+
+            const tl = gsap.timeline({
+                onComplete: () => {
+                    gsap.set(texts, { clearProps: 'transform' });
+                    menuPanel.classList.add('is-hover-ready');
+                    if (menuGenieTl === tl) menuGenieTl = null;
+                }
+            });
+            menuGenieTl = tl;
+
+            // Pure Apple-fluid easing from hover zoom (1.32x) down to 1x without stacked squash/stretch distortion
+            tl.fromTo(
+                texts,
+                { scale: 1.32 },
+                { scale: 1, duration: 0.56, ease: 'power4.out' },
+                0
+            );
+
+            // CONTACT leads smoothly from top downward in a whisper-smooth fluid sweep
+            tl.fromTo(
+                links[3],
+                { x: 0, y: -12, yPercent: -50, rotation: 0, skewY: 2.5, opacity: 0 },
+                { x: slots[3].x, y: slots[3].y, yPercent: -50, rotation: slots[3].r, skewY: 0, opacity: 1, duration: 0.54, ease: 'power4.out' },
+                0
+            );
+
+            // ABOUT -> WORK -> BTS glide seamlessly right behind CONTACT
+            const openOrder = [
+                { idx: 0, t: 0.032, startY: -10, startR: 0 },
+                { idx: 1, t: 0.068, startY: slots[1].y - 12, startR: slots[1].r + 5 },
+                { idx: 2, t: 0.104, startY: slots[2].y - 12, startR: slots[2].r + 5 }
+            ];
+            openOrder.forEach(({ idx, t, startY, startR }) => {
+                if (!links[idx]) return;
+                tl.fromTo(
+                    links[idx],
+                    { x: slots[idx].x * 0.65, y: startY, yPercent: -50, rotation: startR, skewY: 2, opacity: 0 },
+                    { x: slots[idx].x, y: slots[idx].y, yPercent: -50, rotation: slots[idx].r, skewY: 0, opacity: 1, duration: 0.48, ease: 'power4.out' },
+                    t
+                );
+            });
+        } else {
+            menuPanel.classList.remove('is-hover-ready');
+            menuPanel.setAttribute('aria-hidden', 'true');
+            gsap.killTweensOf(links);
+            gsap.killTweensOf(texts);
+
+            if (!wasOpen) {
+                menuPanel.classList.remove('is-open');
+                gsap.set(links, { opacity: 0 });
+                gsap.set(texts, { clearProps: 'transform' });
+                return;
+            }
+
+            const tl = gsap.timeline({
+                onComplete: () => {
+                    menuPanel.classList.remove('is-open', 'is-hover-ready');
+                    gsap.set(texts, { clearProps: 'transform' });
+                    if (menuGenieTl === tl) menuGenieTl = null;
+                }
+            });
+            menuGenieTl = tl;
+
+            // Zoom smoothly to hover scale (1.32x) while Genie suction sweeps everything upward seamlessly
+            tl.to(texts, { scale: 1.32, duration: 0.2, ease: 'power2.out' }, 0);
+
+            tl.to(
+                links[3],
+                { x: 0, y: -12, yPercent: -50, rotation: 0, skewY: -2.5, opacity: 0, duration: 0.4, ease: 'power3.inOut' },
+                0.06
+            );
+
+            const closeOrder = [
+                { idx: 2, t: 0.095, endY: slots[2].y - 14, endR: slots[2].r + 5 },
+                { idx: 1, t: 0.13, endY: slots[1].y - 14, endR: slots[1].r + 5 },
+                { idx: 0, t: 0.165, endY: -12, endR: 0 }
+            ];
+            closeOrder.forEach(({ idx, t, endY, endR }) => {
+                if (!links[idx]) return;
+                tl.to(
+                    links[idx],
+                    { x: slots[idx].x * 0.55, y: endY, yPercent: -50, rotation: endR, skewY: -2, opacity: 0, duration: 0.3, ease: 'power3.inOut' },
+                    t
+                );
+            });
+        }
+    }
 
     function updateHeaderSceneState(scrollY) {
         const heroEl = document.getElementById('hero');
-        const workEl = document.getElementById('selected-work');
-        const heroThreshold = heroEl ? (heroEl.offsetHeight * 0.45) : (window.innerHeight * 0.45);
+        const heroH = heroEl ? heroEl.offsetHeight : window.innerHeight;
+        const heroThreshold = heroH * 0.55;
         const currentY = typeof scrollY === 'number' ? scrollY : (window.pageYOffset || document.documentElement.scrollTop || 0);
-        const inWorkOrBelow = workEl ? (workEl.getBoundingClientRect().top <= window.innerHeight * 0.5) : false;
 
-        const nextState = currentY <= heroThreshold ? 'hero' : (inWorkOrBelow ? 'work' : 'empty');
+        const nextState = currentY <= heroThreshold ? 'hero' : 'menu';
+        const rwWidget = document.getElementById('recent-work-widget');
+        const menuBtn = document.getElementById('site-menu-btn');
 
+        // Keep RECENT WORK visibility behavior untouched across Hero threshold
         if (nextState !== headerSceneState) {
             headerSceneState = nextState;
-            const rwWidget = document.getElementById('recent-work-widget');
-            const backBtn = document.getElementById('back-to-scene-btn');
 
-            if (rwWidget && backBtn && window.gsap) {
-                gsap.killTweensOf([rwWidget, backBtn]);
+            if (nextState === 'hero') {
+                setSiteMenuOpen(false);
+            }
 
-                const hideEl = (el) => {
-                    if (el.style.display === 'none') return;
-                    gsap.to(el, {
+            if (rwWidget && window.gsap) {
+                gsap.killTweensOf(rwWidget);
+
+                const hideRw = () => {
+                    if (rwWidget.style.display === 'none') return;
+                    rwWidget.style.pointerEvents = 'none';
+                    gsap.to(rwWidget, {
                         opacity: 0,
-                        y: -10,
-                        duration: 0.25,
-                        ease: "power2.inOut",
+                        duration: 0.2,
+                        ease: "power2.out",
                         onComplete: () => {
-                            el.style.display = 'none';
+                            if (headerSceneState !== 'hero') {
+                                rwWidget.style.display = 'none';
+                            }
                         }
                     });
                 };
 
-                const showEl = (el, delay = 0) => {
-                    el.style.display = 'flex';
-                    gsap.fromTo(el,
-                        { opacity: 0, y: 10 },
-                        { opacity: 1, y: 0, duration: 0.35, delay, ease: "power2.out" }
-                    );
+                const showRw = (delay = 0) => {
+                    rwWidget.style.display = 'flex';
+                    rwWidget.style.pointerEvents = 'auto';
+                    gsap.to(rwWidget, {
+                        opacity: 1,
+                        duration: 0.24,
+                        delay,
+                        ease: "power2.out"
+                    });
                 };
 
                 if (nextState === 'hero') {
-                    const backWasVisible = backBtn.style.display !== 'none';
-                    hideEl(backBtn);
-                    showEl(rwWidget, backWasVisible ? 0.18 : 0);
-                } else if (nextState === 'work') {
-                    const rwWasVisible = rwWidget.style.display !== 'none';
-                    hideEl(rwWidget);
-                    showEl(backBtn, rwWasVisible ? 0.18 : 0);
+                    const menuWasVisible = menuBtn && menuBtn.style.display !== 'none';
+                    showRw(menuWasVisible ? 0.05 : 0);
                 } else {
-                    hideEl(rwWidget);
-                    hideEl(backBtn);
+                    hideRw();
+                }
+            }
+        }
+
+        // Menu icon: drops like gravity-stacked logs when entering, fades smoothly with upward scroll toward Hero
+        if (menuBtn) {
+            if (!hasMenuEntered) {
+                if (currentY > heroThreshold) {
+                    hasMenuEntered = true;
+                    menuBtn.style.display = 'flex';
+                    menuBtn.style.opacity = '1';
+                    menuBtn.style.pointerEvents = 'auto';
+                    playMenuLogStackEntrance(menuBtn);
+                } else {
+                    menuBtn.style.opacity = '0';
+                    menuBtn.style.pointerEvents = 'none';
+                    menuBtn.style.display = 'none';
+                }
+            } else {
+                const fadeOutEnd = heroH * 0.08;
+                const fadeOutStart = heroH * 0.55;
+                const alpha = currentY >= fadeOutStart
+                    ? 1
+                    : currentY <= fadeOutEnd
+                        ? 0
+                        : (currentY - fadeOutEnd) / Math.max(1, fadeOutStart - fadeOutEnd);
+
+                if (alpha <= 0.005) {
+                    hasMenuEntered = false;
+                    clearMenuLogStack(menuBtn);
+                    menuBtn.style.opacity = '0';
+                    menuBtn.style.pointerEvents = 'none';
+                    menuBtn.style.display = 'none';
+                } else {
+                    menuBtn.style.display = 'flex';
+                    menuBtn.style.opacity = alpha.toFixed(3);
+                    menuBtn.style.pointerEvents = alpha > 0.25 ? 'auto' : 'none';
                 }
             }
         }
@@ -1233,6 +1508,8 @@ function startSimbionApp() {
         if (!container) return;
         const rr = cmsData.recentRelease;
         headerSceneState = 'hero';
+        hasMenuEntered = false;
+        menuStackTl = null;
         container.innerHTML = `
             <div id="top-nav-action-wrap" class="fixed top-6 right-6 z-[105] flex flex-col items-end pointer-events-auto select-none">
                 <a id="recent-work-widget" href="${rr.link}" target="_blank" class="flex items-center gap-3 group cursor-pointer interactive-el transform will-change-transform origin-right" title="${rr.title}">
@@ -1263,14 +1540,18 @@ function startSimbionApp() {
                     </div>
                 </a>
 
-                <button id="back-to-scene-btn" class="hidden opacity-0 items-center justify-center text-lightText/90 hover:text-lightText text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] transition-all duration-300 group interactive-el cursor-pointer py-1" aria-label="Back to first scene">
-                    <span class="hidden sm:inline-block animate-scene-float group-hover:text-simbionBlue">Back to the first scene</span>
-                    <span class="sm:hidden flex items-center justify-center w-7 h-7 rounded-full bg-white/10 border border-white/20 text-lightText group-hover:text-simbionBlue group-hover:border-simbionBlue active:scale-90 transition-all shadow-sm">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                            <polyline points="18 15 12 9 6 15"></polyline>
-                        </svg>
-                    </span>
+                <button id="site-menu-btn" type="button" class="interactive-el" aria-label="Open menu" aria-expanded="false" aria-controls="site-menu-panel">
+                    <span class="hamburger-line"></span>
+                    <span class="hamburger-line"></span>
+                    <span class="hamburger-line"></span>
                 </button>
+
+                <div id="site-menu-panel" role="menu" aria-hidden="true">
+                    <button type="button" data-menu-target="#about" role="menuitem" class="site-menu-link interactive-el"><span class="site-menu-text">About</span></button>
+                    <button type="button" data-menu-target="#selected-work" role="menuitem" class="site-menu-link interactive-el"><span class="site-menu-text">Work</span></button>
+                    <button type="button" data-menu-target="#bts-pin-wall" role="menuitem" class="site-menu-link interactive-el"><span class="site-menu-text">BTS</span></button>
+                    <button type="button" data-menu-target="#contact" role="menuitem" class="site-menu-link interactive-el"><span class="site-menu-text">Contact</span></button>
+                </div>
             </div>
 
             <button id="play-hint" type="button" aria-label="Play mini game" title="Play game" class="fixed top-[78px] md:top-[84px] right-6 z-[105] group flex items-center gap-2 py-0.5 text-simbionBlue hover:scale-110 active:scale-95 transition-transform duration-300 cursor-pointer interactive-el select-none">
@@ -1281,9 +1562,108 @@ function startSimbionApp() {
             </button>
         `;
 
+        const menuBtn = document.getElementById('site-menu-btn');
+        const menuPanel = document.getElementById('site-menu-panel');
+        if (menuBtn) {
+            menuBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                setSiteMenuOpen(!isSiteMenuOpen);
+            });
+        }
+
+        const resolveMenuTargetScrollY = (targetSel) => {
+            if (!targetSel) return null;
+            const curY = window.pageYOffset || document.documentElement.scrollTop || 0;
+            if (targetSel === '#selected-work') {
+                const swTrigger = window.ScrollTrigger && ScrollTrigger.getById('filmTrackTrigger');
+                const cdProg = (window.simbionWave3D && typeof window.simbionWave3D.getInitialCdProgress === 'function')
+                    ? window.simbionWave3D.getInitialCdProgress()
+                    : 0.17;
+                if (swTrigger && typeof swTrigger.start === 'number' && typeof swTrigger.end === 'number') {
+                    return Math.round(swTrigger.start + (swTrigger.end - swTrigger.start) * cdProg);
+                }
+                const swEl = document.getElementById('selected-work');
+                if (swEl) {
+                    const box = (swEl.parentElement && swEl.parentElement.classList.contains('pin-spacer')) ? swEl.parentElement : swEl;
+                    return Math.round(box.getBoundingClientRect().top + curY + 260);
+                }
+            }
+            const targetEl = document.querySelector(targetSel);
+            if (!targetEl) return null;
+            const box = (targetEl.parentElement && targetEl.parentElement.classList.contains('pin-spacer')) ? targetEl.parentElement : targetEl;
+            let top = Math.round(box.getBoundingClientRect().top + curY);
+            if (targetSel === '#bts-pin-wall') {
+                top = Math.max(0, top - 88);
+            }
+            return top;
+        };
+
+        if (menuPanel) {
+            menuPanel.querySelectorAll('.site-menu-link').forEach((linkBtn) => {
+                linkBtn.addEventListener('mouseenter', () => {
+                    if (isSiteMenuOpen && !menuPanel.classList.contains('is-hover-ready')) {
+                        if (window.gsap) {
+                            const txtEls = menuPanel.querySelectorAll('.site-menu-text');
+                            gsap.killTweensOf(txtEls);
+                            gsap.set(txtEls, { clearProps: 'transform' });
+                        }
+                        menuPanel.classList.add('is-hover-ready');
+                    }
+                });
+                linkBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const targetSel = linkBtn.getAttribute('data-menu-target');
+                    const targetY = resolveMenuTargetScrollY(targetSel);
+                    if (typeof targetY !== 'number') return;
+
+                    // Keep the menu open after jumping directly to the section; close only on user scroll, X, outside click, or ESC
+                    menuOpenedScrollY = targetY;
+                    ignoreMenuScrollCloseUntil = performance.now() + 260;
+
+                    if (typeof window.lenis !== 'undefined' && window.lenis) {
+                        window.lenis.scrollTo(targetY, { immediate: true, force: true });
+                    } else {
+                        window.scrollTo({ top: targetY, behavior: 'auto' });
+                    }
+
+                    menuOpenedScrollY = window.pageYOffset || document.documentElement.scrollTop || targetY;
+
+                    if (window.ScrollTrigger) {
+                        ScrollTrigger.update();
+                    }
+                    if (targetSel === '#selected-work' && window.simbionWave3D && typeof window.simbionWave3D.setProgress === 'function') {
+                        const cdProg = typeof window.simbionWave3D.getInitialCdProgress === 'function'
+                            ? window.simbionWave3D.getInitialCdProgress()
+                            : 0.17;
+                        window.simbionWave3D.setProgress(cdProg);
+                    }
+                    updateHeaderSceneState(targetY);
+                    updateChatBalloonState();
+                    if (typeof updateScrollIndicator === 'function') {
+                        updateScrollIndicator();
+                    }
+                });
+            });
+        }
+
+        document.addEventListener('click', (e) => {
+            if (!isSiteMenuOpen) return;
+            const target = e.target;
+            if (menuPanel && menuPanel.contains(target)) return;
+            if (menuBtn && menuBtn.contains(target)) return;
+            setSiteMenuOpen(false);
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && isSiteMenuOpen) {
+                setSiteMenuOpen(false);
+            }
+        });
+
         const backBtn = document.getElementById('back-to-scene-btn');
         if (backBtn) {
             backBtn.addEventListener('click', () => {
+                setSiteMenuOpen(false);
                 if (typeof window.lenis !== 'undefined' && window.lenis) {
                     window.lenis.scrollTo(0, { duration: 1.6, easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)) });
                 } else {
@@ -1291,6 +1671,9 @@ function startSimbionApp() {
                 }
             });
         }
+
+        // Sync initial header state if page loads already scrolled past hero
+        updateHeaderSceneState(window.pageYOffset || document.documentElement.scrollTop || 0);
     }
 
     const ORIGINAL_WORK_TITLES = new Set([
@@ -1343,6 +1726,19 @@ function startSimbionApp() {
         }
 
         if (mountEl && sectionEl) {
+            if (!mountEl.dataset.cdStageCursorBound) {
+                mountEl.dataset.cdStageCursorBound = '1';
+                mountEl.addEventListener('pointerenter', () => {
+                    document.body.classList.add('cd-stage-hover');
+                    if (cursor) {
+                        cursor.classList.remove('cursor-hover-active');
+                        cursor.removeAttribute('data-label');
+                    }
+                });
+                mountEl.addEventListener('pointerleave', () => {
+                    document.body.classList.remove('cd-stage-hover');
+                });
+            }
             try {
                 window.simbionWave3D = createSelectedWorksWave3D({
                     mountEl,
@@ -1351,18 +1747,10 @@ function startSimbionApp() {
                     onSelectVideo: (item) => {
                         if (item && item.videoId) openVideoModalById(item.videoId);
                     },
-                    onHoverChange: (hoveredCase) => {
-                        if (isDesktop && cursor) {
-                            const isHovered = Boolean(hoveredCase);
-                            const currentlyHovered = cursor.classList.contains('cursor-hover-active');
-                            if (isHovered !== currentlyHovered) {
-                                if (isHovered) {
-                                    cursor.setAttribute('data-label', 'WATCH');
-                                } else {
-                                    cursor.removeAttribute('data-label');
-                                }
-                                cursor.classList.toggle('cursor-hover-active', isHovered);
-                            }
+                    onHoverChange: () => {
+                        if (isDesktop && cursor && cursor.classList.contains('cursor-hover-active')) {
+                            cursor.classList.remove('cursor-hover-active');
+                            cursor.removeAttribute('data-label');
                         }
                     },
                     onFocusChange: (focusedCase, idx, total, hasVisibleFocus) => {
@@ -1533,6 +1921,7 @@ function startSimbionApp() {
         }
 
         const isMobile = window.innerWidth < 768;
+        const backBtnEl = document.getElementById('back-to-scene-btn');
 
         if (isMobile) {
             if (isContactVisibleForBalloon) {
@@ -1550,6 +1939,10 @@ function startSimbionApp() {
                     tail.style.right = 'auto';
                     tail.style.transform = 'translateX(-50%) rotate(45deg)';
                 }
+                if (backBtnEl) {
+                    backBtnEl.classList.add('is-visible');
+                    backBtnEl.style.bottom = '26%';
+                }
             } else {
                 cb.classList.add('opacity-0', 'pointer-events-none', 'scale-90', 'translate-y-4');
                 cb.classList.remove('opacity-100', 'pointer-events-auto', 'scale-100', 'translate-y-0');
@@ -1561,6 +1954,10 @@ function startSimbionApp() {
                     tail.style.left = '';
                     tail.style.right = '';
                     tail.style.transform = '';
+                }
+                if (backBtnEl) {
+                    backBtnEl.classList.remove('is-visible');
+                    backBtnEl.style.bottom = '';
                 }
             }
         } else {
@@ -1579,8 +1976,16 @@ function startSimbionApp() {
 
             if (isContactVisibleForBalloon) {
                 cb.style.bottom = '50%';
+                if (backBtnEl) {
+                    backBtnEl.classList.add('is-visible');
+                    backBtnEl.style.bottom = '50%';
+                }
             } else {
                 cb.style.bottom = '';
+                if (backBtnEl) {
+                    backBtnEl.classList.remove('is-visible');
+                    backBtnEl.style.bottom = '';
+                }
             }
         }
     }
@@ -2572,10 +2977,22 @@ function startSimbionApp() {
     lenis.on('scroll', (e) => {
         if (window.ScrollTrigger) ScrollTrigger.update();
         const p = typeof e.progress === 'number' ? e.progress : getPageScrollProgress();
+        const curScroll = typeof e.scroll === 'number' ? e.scroll : (window.pageYOffset || document.documentElement.scrollTop || 0);
+        if (isSiteMenuOpen && performance.now() >= ignoreMenuScrollCloseUntil && Math.abs(curScroll - menuOpenedScrollY) > 10) {
+            setSiteMenuOpen(false);
+        }
         handleIndicatorScrollActivity(p);
-        updateHeaderSceneState(typeof e.scroll === 'number' ? e.scroll : window.pageYOffset);
+        updateHeaderSceneState(curScroll);
         updateChatBalloonState();
     });
+
+    window.addEventListener('scroll', () => {
+        if (!isSiteMenuOpen || performance.now() < ignoreMenuScrollCloseUntil) return;
+        const curScroll = window.pageYOffset || document.documentElement.scrollTop || 0;
+        if (Math.abs(curScroll - menuOpenedScrollY) > 10) {
+            setSiteMenuOpen(false);
+        }
+    }, { passive: true });
 
     window.addEventListener('resize', () => {
         measureScrollTrack();
