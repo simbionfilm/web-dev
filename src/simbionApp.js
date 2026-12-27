@@ -107,7 +107,7 @@ function startSimbionApp() {
 
     if (window.__simbionInitialized) return;
     window.__simbionInitialized = true;
-    window.__simbionVersion = '5.70';
+    window.__simbionVersion = '5.77';
 
     // Register Service Worker for free instant local caching of 3D frames & assets (production/preview only; skip dev host to prevent HTTP 429)
     if ('serviceWorker' in navigator) {
@@ -174,27 +174,32 @@ function startSimbionApp() {
                 if (loaderTextWrap && window.gsap) {
                     gsap.to(loaderTextWrap, { opacity: 0, y: 12, duration: 0.4, ease: "power2.out" });
                 }
+                const finishLoader = () => {
+                    if (loader && loader.parentNode) loader.remove();
+                    if (!window.__simbionLoaderDone) {
+                        window.__simbionLoaderDone = true;
+                        if (typeof window.__onSimbionLoaderDone === 'function') {
+                            window.__onSimbionLoaderDone();
+                        }
+                    }
+                };
                 if (loader && window.gsap) {
                     const tl = gsap.timeline({
-                        onComplete: () => {
-                            if (loader.parentNode) loader.remove();
-                        }
+                        onComplete: finishLoader
                     });
                     tl.to(loader, { yPercent: -100, duration: 1.05, ease: "power4.inOut" }, 0);
                     if (loaderImgWrap) {
                         tl.to(loaderImgWrap, { y: () => window.innerHeight, duration: 1.05, ease: "power4.inOut" }, 0);
                     }
                     // Fallback to guarantee loader is removed
-                    setTimeout(() => {
-                        if (loader && loader.parentNode) loader.remove();
-                    }, 1400);
+                    setTimeout(finishLoader, 1400);
                 } else if (loader) {
                     loader.style.transition = 'transform 0.8s ease-in-out, opacity 0.8s ease-in-out';
                     loader.style.transform = 'translateY(-100%)';
                     loader.style.opacity = '0';
-                    setTimeout(() => {
-                        if (loader.parentNode) loader.remove();
-                    }, 900);
+                    setTimeout(finishLoader, 900);
+                } else {
+                    finishLoader();
                 }
             }, 400);
         }
@@ -2507,46 +2512,67 @@ function startSimbionApp() {
         return Math.max(0, Math.min(1, current / total));
     }
 
-    const trackContainer = document.getElementById('scroll-track-container');
-    const runner = document.getElementById('falling-cameraman-runner');
-    let cachedTrackHeight = 0;
-    let cachedRunnerHeight = 72;
+    const scrollIndicatorEl = document.getElementById('left-scroll-indicator');
+    const contactSectionForIndicator = document.getElementById('contact');
+    const SCROLL_IDLE_DELAY_MS = 1000;
+    let scrollIdleTimer = null;
+
+    function isNearContactBottom(progress) {
+        if (typeof progress === 'number' && progress >= 0.95) return true;
+        if (contactSectionForIndicator) {
+            const rect = contactSectionForIndicator.getBoundingClientRect();
+            const vh = window.innerHeight || document.documentElement.clientHeight || 1;
+            if (rect.top <= vh * 0.65) return true;
+        }
+        return false;
+    }
+
+    function scheduleScrollIndicatorIdle(progress, delayMs = SCROLL_IDLE_DELAY_MS) {
+        if (!scrollIndicatorEl) return;
+        clearTimeout(scrollIdleTimer);
+        if (isNearContactBottom(progress)) {
+            scrollIndicatorEl.classList.remove('is-idle');
+            return;
+        }
+        scrollIdleTimer = setTimeout(() => {
+            if (!scrollIndicatorEl) return;
+            if (!isNearContactBottom(getPageScrollProgress())) {
+                scrollIndicatorEl.classList.add('is-idle');
+            } else {
+                scrollIndicatorEl.classList.remove('is-idle');
+            }
+        }, delayMs);
+    }
 
     function measureScrollTrack() {
-        if (trackContainer && runner) {
-            cachedTrackHeight = trackContainer.clientHeight > 20 ? trackContainer.clientHeight : (window.innerHeight - 140);
-            cachedRunnerHeight = runner.offsetHeight || 80;
-        } else {
-            cachedTrackHeight = window.innerHeight - 140;
-            cachedRunnerHeight = 80;
-        }
-    }
-    measureScrollTrack();
-    const runnerImg = runner ? runner.querySelector('img') : null;
-    if (runnerImg) {
-        const refreshRunnerMetrics = () => {
-            measureScrollTrack();
-            updateScrollIndicator(getPageScrollProgress());
-        };
-        if (runnerImg.complete) {
-            refreshRunnerMetrics();
-        } else {
-            runnerImg.addEventListener('load', refreshRunnerMetrics, { once: true });
-        }
+        // Bottom-left stationary indicator (no vertical travel track to measure)
     }
 
     function updateScrollIndicator(progress) {
-        if (!runner) return;
-        const p = Math.max(0, Math.min(1, progress));
-        const maxTravel = Math.max(0, cachedTrackHeight - cachedRunnerHeight);
-        const currentY = p * maxTravel;
-        runner.style.transform = `translate3d(-50%, ${currentY}px, 0)`;
+        if (!scrollIndicatorEl) return;
+        const p = Math.max(0, Math.min(1, typeof progress === 'number' ? progress : getPageScrollProgress()));
+        const hideAtBottom = isNearContactBottom(p);
+        scrollIndicatorEl.classList.toggle('is-hidden-bottom', hideAtBottom);
+        if (hideAtBottom) {
+            scrollIndicatorEl.classList.remove('is-idle');
+            clearTimeout(scrollIdleTimer);
+        }
+    }
+
+    function handleIndicatorScrollActivity(progress) {
+        if (!scrollIndicatorEl) return;
+        const p = Math.max(0, Math.min(1, typeof progress === 'number' ? progress : getPageScrollProgress()));
+        scrollIndicatorEl.classList.remove('is-idle');
+        updateScrollIndicator(p);
+        if (!isNearContactBottom(p)) {
+            scheduleScrollIndicatorIdle(p);
+        }
     }
 
     lenis.on('scroll', (e) => {
         if (window.ScrollTrigger) ScrollTrigger.update();
         const p = typeof e.progress === 'number' ? e.progress : getPageScrollProgress();
-        updateScrollIndicator(p);
+        handleIndicatorScrollActivity(p);
         updateHeaderSceneState(typeof e.scroll === 'number' ? e.scroll : window.pageYOffset);
         updateChatBalloonState();
     });
@@ -2574,37 +2600,34 @@ function startSimbionApp() {
         gsap.ticker.lagSmoothing(500, 33);
     }
 
-    function revealScrollIndicator(indicator) {
-        if (!indicator) return;
-        indicator.classList.remove('opacity-0');
-        indicator.style.opacity = '1';
-        indicator.style.visibility = 'visible';
-    }
-
     function initScrollIndicator() {
-        const indicator = document.getElementById('left-scroll-indicator');
-        if (!indicator) return;
-
-        measureScrollTrack();
+        if (!scrollIndicatorEl) return;
         updateScrollIndicator(getPageScrollProgress());
 
-        if (window.gsap) {
-            gsap.to(indicator, {
-                opacity: 1,
-                duration: 1,
-                ease: "power2.out",
-                delay: 0.4,
-                onComplete: () => revealScrollIndicator(indicator)
-            });
-            // Safety fallback in case the intro tween is interrupted or stalled
+        // Keep indicator hidden until #fake-loader lifts and user enters #hero
+        const revealOnHero = () => {
+            scrollIndicatorEl.classList.add('is-hero-ready');
+            updateScrollIndicator(getPageScrollProgress());
+            scheduleScrollIndicatorIdle(getPageScrollProgress(), SCROLL_IDLE_DELAY_MS);
+        };
+
+        const activeLoader = document.getElementById('fake-loader');
+        if (activeLoader && !window.__simbionLoaderDone) {
+            let triggered = false;
+            const startAfterLoader = () => {
+                if (triggered) return;
+                triggered = true;
+                revealOnHero();
+            };
+            window.__onSimbionLoaderDone = startAfterLoader;
+            // Safety fallback if loader is dismissed by external failsafe
             setTimeout(() => {
-                const currentOpacity = parseFloat(window.getComputedStyle(indicator).opacity || '0');
-                if (currentOpacity < 0.95) {
-                    revealScrollIndicator(indicator);
+                if (!document.getElementById('fake-loader')) {
+                    startAfterLoader();
                 }
-            }, 1600);
+            }, 7200);
         } else {
-            revealScrollIndicator(indicator);
+            revealOnHero();
         }
     }
     initScrollIndicator();

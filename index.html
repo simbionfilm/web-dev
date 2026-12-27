@@ -395,6 +395,116 @@
             pointer-events: none;
             user-select: none;
         }
+        @keyframes scroll-indicator-bump {
+            0%, 13% {
+                transform: translate3d(0, 0, 0) scale(1, 1);
+                animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+            }
+            15% {
+                transform: translate3d(0, -2px, 0) scale(1.06, 0.93);
+                animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+            }
+            28% {
+                transform: translate3d(0, -18px, 0) scale(0.94, 1.07);
+                animation-timing-function: ease-in-out;
+            }
+            34% {
+                transform: translate3d(0, -19px, 0) scale(0.95, 1.06);
+                animation-timing-function: cubic-bezier(0.62, 0.04, 0.85, 0.18);
+            }
+            47% {
+                transform: translate3d(0, 9px, 0) scale(1.08, 0.91);
+                animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+            }
+            59% {
+                transform: translate3d(0, -3px, 0) scale(0.98, 1.02);
+                animation-timing-function: ease-in-out;
+            }
+            70% {
+                transform: translate3d(0, 1.5px, 0) scale(1.01, 0.99);
+                animation-timing-function: ease-out;
+            }
+            82%, 100% {
+                transform: translate3d(0, 0, 0) scale(1, 1);
+            }
+        }
+        @keyframes scroll-arrow-bump {
+            0% {
+                opacity: 0;
+                transform: translate3d(0, 14px, 0) scale(0.84, 0.84);
+                animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1);
+            }
+            14% {
+                opacity: 1;
+                transform: translate3d(0, -10px, 0) scale(0.92, 1.12);
+                animation-timing-function: cubic-bezier(0.25, 1, 0.4, 1);
+            }
+            20% {
+                opacity: 1;
+                transform: translate3d(0, -1px, 0) scale(1.06, 0.94);
+                animation-timing-function: ease-in-out;
+            }
+            34% {
+                opacity: 1;
+                transform: translate3d(0, -2px, 0) scale(1, 1);
+                animation-timing-function: cubic-bezier(0.62, 0.04, 0.85, 0.18);
+            }
+            47% {
+                opacity: 1;
+                transform: translate3d(0, 11px, 0) scale(1.12, 0.86);
+                animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+            }
+            59% {
+                opacity: 1;
+                transform: translate3d(0, 1px, 0) scale(0.98, 1.02);
+                animation-timing-function: ease-in-out;
+            }
+            72% {
+                opacity: 1;
+                transform: translate3d(0, 4px, 0) scale(1, 1);
+                animation-timing-function: ease-in;
+            }
+            86% {
+                opacity: 0.2;
+                transform: translate3d(0, 10px, 0) scale(0.9, 0.9);
+            }
+            94%, 100% {
+                opacity: 0;
+                transform: translate3d(0, 14px, 0) scale(0.84, 0.84);
+            }
+        }
+        #left-scroll-indicator {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.55s ease-out;
+        }
+        #left-scroll-indicator.is-hero-ready {
+            opacity: 1;
+        }
+        #scroll-indicator-motion {
+            will-change: transform;
+            transform-origin: bottom center;
+        }
+        #left-scroll-indicator.is-idle #scroll-indicator-motion {
+            animation: scroll-indicator-bump 1.8s linear infinite;
+        }
+        #scroll-indicator-arrow {
+            color: #000AC2;
+            opacity: 0;
+            transform: translate3d(0, 12px, 0);
+            transform-origin: center top;
+            will-change: transform, opacity;
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+        #left-scroll-indicator.is-idle #scroll-indicator-arrow {
+            animation: scroll-arrow-bump 1.8s linear infinite;
+        }
+        #left-scroll-indicator.is-hidden-bottom,
+        body.video-modal-open #left-scroll-indicator,
+        body.bts-lightbox-open #left-scroll-indicator {
+            opacity: 0 !important;
+            pointer-events: none !important;
+        }
         @keyframes vinyl-spin {
             from { transform: rotate(0deg); }
             to { transform: rotate(360deg); }
@@ -720,7 +830,7 @@
             </div>
             
             <div class="absolute top-14 md:top-6 left-6 font-mono text-base md:text-xl text-white font-black z-30 tracking-wider" id="game-score">TIME: 0.00s</div>
-            <div id="game-word" class="absolute top-14 md:top-6 left-1/2 -translate-x-1/2 z-30 flex flex-row flex-nowrap items-center justify-center gap-1.5 md:gap-2 pointer-events-none" style="left: 50%; transform: translateX(-50%);"></div>
+            <div id="game-word" class="absolute top-14 md:top-6 left-1/2 z-30 flex flex-row flex-nowrap items-center justify-center gap-1.5 md:gap-2 pointer-events-none" style="left: 50%; transform: translateX(-50%);"></div>
             
             <div id="slowmo-overlay" class="absolute inset-0 pointer-events-none z-15 opacity-0 transition-opacity duration-300 bg-[radial-gradient(ellipse_at_center,transparent_40%,rgba(0,10,194,0.3)_100%)]"></div>
             <div id="slowmo-hud" class="absolute top-26 md:top-20 left-1/2 -translate-x-1/2 font-mono text-[10px] md:text-xs text-white/90 font-semibold bg-[#000AC2]/60 border border-white/20 backdrop-blur-sm px-2.5 py-0.5 rounded-full z-35 tracking-wider uppercase hidden items-center gap-1.5 shadow-[0_0_10px_rgba(255,255,255,0.4)] opacity-85 transition-opacity pointer-events-none">
@@ -775,7 +885,7 @@
                 <p class="font-mono text-xs md:text-xl text-black tracking-[0.25em] md:tracking-[0.3em] uppercase animate-pulse font-bold cursor-pointer text-center" id="play-again-btn">[ TAP OR PRESS SPACE TO PLAY AGAIN ]</p>
             </div>
             <!-- Player -->
-            <div id="game-player" class="absolute top-[22%] left-1/2 -translate-x-1/2 w-[480px] max-w-none h-auto z-20 will-change-transform pointer-events-none">
+            <div id="game-player" class="absolute top-[22%] left-1/2 w-[480px] max-w-none h-auto z-20 will-change-transform pointer-events-none" style="transform: translateX(-50%);">
                 <img id="game-player-img" src="https://emjwdjdzbatvzljsouav.supabase.co/storage/v1/object/public/web%20asset/game%20asset/orang%20jatuh.gif" class="w-full h-auto object-contain" onerror="const paths=['./orang jatuh.gif','assets/orang jatuh.gif','orang.png','assets/orang.png','orang.gif'];let i=this.dataset.retryIdx?parseInt(this.dataset.retryIdx):0;if(i<paths.length){this.dataset.retryIdx=i+1;this.src=paths[i];}else{this.onerror=null;this.src='https://placehold.co/480x280/000AC2/FFFFFF?text=SIMBION+CAMERAMAN';}">
             </div>
             <!-- Scoreboard Glass Floating Panel -->
@@ -818,17 +928,20 @@
     </script>
     <div class="custom-cursor" id="custom-cursor" data-label="WATCH"></div>
     
-    <!-- Left Scroll Indicator (Hidden on mobile phones, active on Tablet/iPad & Desktop) -->
-    <aside id="left-scroll-indicator" class="hidden sm:flex fixed left-0 sm:left-1 md:left-1.5 lg:left-2 top-[48px] sm:top-[60px] md:top-[75px] bottom-3 sm:bottom-5 md:bottom-8 z-[120] flex-col items-center pointer-events-none select-none w-10 sm:w-14 md:w-20 lg:w-24" aria-label="Page Scroll Progress">
-        <div id="scroll-track-container" class="relative w-full h-full flex justify-center pointer-events-none">
-            <div id="falling-cameraman-runner" class="absolute left-1/2 -translate-x-1/2 top-0 pointer-events-none flex flex-col items-center z-30 will-change-transform">
-                <div class="relative flex items-center justify-center pointer-events-none">
-                    <img src="https://emjwdjdzbatvzljsouav.supabase.co/storage/v1/object/public/web%20asset/game%20asset/orang%20jatuh.gif" 
-                         alt="Falling Cameraman Indicator" 
-                         class="falling-cameraman-blue transform rotate-[-6deg] w-[50px] sm:w-[85px] md:w-[130px] lg:w-[190px] h-auto max-w-[190px]"
-                         onerror="const paths=['./orang jatuh.gif','orang jatuh.gif','assets/orang jatuh.gif'];let i=this.dataset.retryIdx?parseInt(this.dataset.retryIdx):0;if(i<paths.length){this.dataset.retryIdx=i+1;this.src=paths[i];}else{this.onerror=null;this.src='https://placehold.co/120x120/000AC2/FFFFFF?text=CAMERAMAN';}">
-                </div>
+    <!-- Bottom-Left Scroll Indicator (Hidden on mobile phones, active on Tablet/iPad & Desktop) -->
+    <aside id="left-scroll-indicator" class="hidden sm:flex fixed left-6 bottom-12 md:bottom-16 z-[120] flex-col items-center justify-end pointer-events-none select-none" aria-label="Scroll Down Indicator">
+        <div id="scroll-indicator-motion" class="flex flex-col items-center pointer-events-none">
+            <div class="relative w-[48px] sm:w-[52px] md:w-[58px] lg:w-[64px] aspect-[196/216] overflow-hidden pointer-events-none">
+                <img src="https://emjwdjdzbatvzljsouav.supabase.co/storage/v1/object/public/web%20asset/game%20asset/orang%20jatuh.gif"
+                     alt="Scroll Indicator"
+                     class="falling-cameraman-blue rotate-[-6deg] absolute top-[-30.09%] left-[-147.96%] w-[408.16%] max-w-none h-auto pointer-events-none"
+                     onerror="const paths=['./orang jatuh.gif','orang jatuh.gif','assets/orang jatuh.gif'];let i=this.dataset.retryIdx?parseInt(this.dataset.retryIdx):0;if(i<paths.length){this.dataset.retryIdx=i+1;this.src=paths[i];}else{this.onerror=null;this.src='https://placehold.co/120x120/000AC2/FFFFFF?text=SCROLL';}">
             </div>
+        </div>
+        <div id="scroll-indicator-arrow" class="mt-1 flex items-center justify-center pointer-events-none" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 md:w-[18px] md:h-[18px]">
+                <path d="M12 4V19M12 19L6 13M12 19L18 13" stroke="#000AC2" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
         </div>
     </aside>
     
@@ -1029,7 +1142,7 @@
         </div>
     </section>
     <div id="root"></div>
-    <script type="module" src="./src/simbionApp.js?v=5.67"></script>
+    <script type="module" src="./src/simbionApp.js?v=5.77"></script>
     <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>
