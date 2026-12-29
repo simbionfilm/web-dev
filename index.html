@@ -16,7 +16,7 @@
     <meta property="og:title" content="SIMBION Film Boutique">
     <meta property="og:description" content="Simbion independent filmmaking boutique website featuring cinematic motion, interactive video showcase, client collaborators infinite marquee, and custom film experiences.">
     
-    <link rel="icon" type="image/png" href="https://emjwdjdzbatvzljsouav.supabase.co/storage/v1/object/public/web%20asset/web%20asset/faviconbluewhite.png">
+    <link rel="icon" type="image/png" href="https://simbionfilm.github.io/assets/web%20asset/faviconbluewhite.png">
     
     <script>
       window.portfolioData = window.portfolioData || [];
@@ -25,7 +25,7 @@
     
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,1..1000&family=Google+Sans:ital,opsz,wght@0,17..18,400..700;1,17..18,400..700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,1..1000&family=Google+Sans:ital,opsz,wght@0,17..18,400..700;1,17..18,400..700&family=Reenie+Beanie&display=swap" rel="stylesheet">
     
     <style>
         *, *::before, *::after {
@@ -72,7 +72,7 @@
             -moz-osx-font-smoothing: grayscale;
         }
         body {
-            background-color: #0f0f0f;
+            background-color: #0a0a0a;
             color: #EDEDED;
             -webkit-font-smoothing: antialiased;
             -moz-osx-font-smoothing: grayscale;
@@ -123,21 +123,23 @@
             margin-top: -14px;
             pointer-events: none;
             z-index: 9999;
+            mix-blend-mode: difference;
             transform: translate3d(-120px, -120px, 0);
             will-change: transform;
-            contain: layout style;
             display: flex;
             align-items: center;
             justify-content: center;
+        }
+        .custom-cursor.cursor-hover-active {
+            mix-blend-mode: normal;
         }
         .custom-cursor::before {
             content: '';
             position: absolute;
             width: 31px;
             height: 15px;
-            background-color: rgba(242, 242, 242, 0.94);
-            border-radius: 999px;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+            background-color: #ffffff;
+            border-radius: 50%;
             transform: scale(1);
             opacity: 1;
             transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease;
@@ -534,54 +536,220 @@
             opacity: 0 !important;
             pointer-events: none !important;
         }
-        /* Bottom-left Back to the First Scene: torn Simbion blue gaffer tape sticker (lifts in sync with #chat-balloon on #contact) */
+        /* Left-side Back to the First Scene: clean white handwriting text & curved upward arrow positioned above footer email */
         #back-to-scene-btn {
-            opacity: 0;
+            position: fixed;
+            left: 16px;
+            bottom: 84px;
+            z-index: 120;
             pointer-events: none;
-            transform: translate3d(0, 8px, 0);
-            transition: bottom 0.7s ease-in-out, opacity 0.5s ease, transform 0.5s ease;
-            filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.52));
+            overflow: visible;
+            background: transparent;
+            border: 0;
+            padding: 6px 4px;
+        }
+        @media (min-width: 640px) {
+            #back-to-scene-btn {
+                left: 24px;
+                bottom: 88px;
+            }
+        }
+        @media (min-width: 768px) {
+            #back-to-scene-btn {
+                left: 24px;
+                bottom: 94px;
+            }
         }
         #back-to-scene-btn.is-visible {
-            opacity: 1;
             pointer-events: auto;
-            transform: translate3d(0, 0, 0);
         }
-        #back-to-scene-btn .back-tape-strip {
+        #back-to-scene-btn .tape-stick-wrap {
             position: relative;
             display: inline-flex;
             align-items: center;
+            opacity: 0;
+            transform: rotate(-7.2deg);
+            transform-origin: 6% 50%;
+            transition: opacity 0.16s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+            will-change: transform, opacity;
+        }
+        #back-to-scene-btn.is-visible .tape-stick-wrap {
+            opacity: 1;
+        }
+        #back-to-scene-btn.is-exiting .tape-stick-wrap {
+            animation: backScriptFadeOut 0.24s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        }
+        @keyframes backScriptFadeOut {
+            0% {
+                opacity: 1;
+                transform: translate3d(0, 0, 0) rotate(-7.2deg);
+            }
+            100% {
+                opacity: 0;
+                transform: translate3d(-10px, -6px, 0) rotate(-8.5deg);
+            }
+        }
+        #back-to-scene-btn .back-tape-strip {
+            position: relative;
+            z-index: 1;
+            display: inline-flex;
+            align-items: center;
             justify-content: center;
-            min-height: 30px;
-            background: linear-gradient(180deg, rgba(28, 72, 238, 0.96) 0%, rgba(0, 10, 194, 0.95) 56%, rgba(6, 22, 168, 0.96) 100%);
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(0, 0, 0, 0.28);
+            width: 90px;
+            aspect-ratio: 704 / 192;
+            overflow: visible;
             color: #EDEDED;
-            transform: rotate(-1.2deg);
-            transform-origin: center center;
-            transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), filter 0.3s ease;
-            clip-path: polygon(
-                1.6% 4%,
-                98.2% 1%,
-                99.7% 23%,
-                98.0% 41%,
-                100% 60%,
-                98.3% 81%,
-                99.5% 98%,
-                1.9% 99%,
-                0% 79%,
-                1.7% 61%,
-                0.2% 40%,
-                1.9% 21%
-            );
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), filter 0.28s ease;
         }
         @media (min-width: 640px) {
             #back-to-scene-btn .back-tape-strip {
-                min-height: 33px;
+                width: 216px;
             }
         }
-        #back-to-scene-btn.is-visible:hover .back-tape-strip {
-            transform: rotate(0deg) scale(1.04);
-            filter: brightness(1.08);
+        @media (min-width: 768px) {
+            #back-to-scene-btn .back-tape-strip {
+                width: 236px;
+            }
+        }
+        #back-to-scene-btn .tape-label {
+            position: relative;
+            z-index: 2;
+            color: #EDEDED;
+        }
+        #back-to-scene-btn .tape-label-svg {
+            position: absolute;
+            inset: 0;
+            z-index: 2;
+            width: 100%;
+            height: 100%;
+            display: none;
+            pointer-events: none;
+            overflow: visible;
+            opacity: 1;
+            shape-rendering: geometricPrecision;
+        }
+        @media (min-width: 640px) {
+            #back-to-scene-btn .tape-label-svg {
+                display: block;
+            }
+        }
+        #back-to-scene-btn .tape-handwrite-text {
+            opacity: 0;
+            clip-path: inset(-14px 102% -14px -8px);
+            will-change: clip-path, opacity;
+        }
+        #back-to-scene-btn.is-visible .tape-handwrite-text {
+            animation: tapeHandwriteReveal 0.42s cubic-bezier(0.25, 0.85, 0.35, 1) forwards;
+        }
+        #back-to-scene-btn.is-exiting .tape-handwrite-text {
+            opacity: 1;
+            clip-path: inset(-14px -8px -14px -8px);
+        }
+        @keyframes tapeHandwriteReveal {
+            0% {
+                opacity: 0;
+                clip-path: inset(-14px 102% -14px -8px);
+            }
+            12% {
+                opacity: 1;
+            }
+            100% {
+                opacity: 1;
+                clip-path: inset(-14px -8px -14px -8px);
+            }
+        }
+        #back-to-scene-btn .tape-label-text {
+            font-family: "Reenie Beanie", cursive !important;
+            font-size: 14.4px;
+            font-weight: 400;
+            letter-spacing: 0.015em;
+            fill: #EDEDED;
+            stroke: none;
+            text-rendering: geometricPrecision;
+            transition: fill 0.25s ease;
+        }
+        #back-to-scene-btn .tape-pen-arrow {
+            transform-box: fill-box;
+            transform-origin: center;
+        }
+        #back-to-scene-btn .tape-pen-arrow path,
+        #back-to-scene-btn .tape-mobile-arrow path {
+            stroke-dasharray: 102;
+            stroke-dashoffset: 102;
+            transition: stroke 0.25s ease;
+        }
+        #back-to-scene-btn.is-visible .tape-pen-arrow path {
+            animation: tapeArrowDraw 0.18s cubic-bezier(0.22, 1, 0.36, 1) 0.4s forwards;
+        }
+        #back-to-scene-btn.is-visible .tape-mobile-arrow path {
+            animation: tapeArrowDraw 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        #back-to-scene-btn.is-exiting .tape-pen-arrow path,
+        #back-to-scene-btn.is-exiting .tape-mobile-arrow path {
+            stroke-dashoffset: 0;
+        }
+        @keyframes tapeArrowDraw {
+            0% {
+                stroke-dashoffset: 102;
+            }
+            100% {
+                stroke-dashoffset: 0;
+            }
+        }
+        #back-to-scene-btn .tape-pen-underline path {
+            stroke-dasharray: 102;
+            stroke-dashoffset: 102;
+            opacity: 0;
+            transition: stroke-dashoffset 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease;
+        }
+        @keyframes tapeIdleBounce {
+            0%, 100% {
+                transform: translateY(0);
+            }
+            38% {
+                transform: translateY(-3.5px);
+            }
+            62% {
+                transform: translateY(0.6px);
+            }
+            80% {
+                transform: translateY(-1.6px);
+            }
+        }
+        @keyframes tapeArrowBounce {
+            0%, 100% {
+                transform: translateY(0);
+            }
+            38% {
+                transform: translateY(-3.6px);
+            }
+            62% {
+                transform: translateY(0.6px);
+            }
+            80% {
+                transform: translateY(-1.8px);
+            }
+        }
+        #back-to-scene-btn.is-visible:not(.is-exiting):not(:hover) .back-tape-strip {
+            animation: tapeIdleBounce 1.45s cubic-bezier(0.36, 0, 0.2, 1) 0.6s infinite;
+        }
+        #back-to-scene-btn.is-visible:not(.is-exiting):hover .back-tape-strip {
+            filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.22));
+        }
+        #back-to-scene-btn.is-visible:not(.is-exiting):hover .tape-label-text {
+            fill: #FFFFFF;
+        }
+        #back-to-scene-btn.is-visible:not(.is-exiting):hover .tape-pen-underline path {
+            stroke-dashoffset: 0;
+            opacity: 0.95;
+        }
+        #back-to-scene-btn.is-visible:not(.is-exiting):hover .tape-pen-arrow path,
+        #back-to-scene-btn.is-visible:not(.is-exiting):hover .tape-mobile-arrow path {
+            stroke: #FFFFFF;
+        }
+        #back-to-scene-btn.is-visible:not(.is-exiting):hover .tape-pen-arrow,
+        #back-to-scene-btn.is-visible:not(.is-exiting):hover .tape-mobile-arrow {
+            animation: tapeArrowBounce 0.68s cubic-bezier(0.36, 0, 0.2, 1) infinite;
         }
         body.video-modal-open #back-to-scene-btn,
         body.bts-lightbox-open #back-to-scene-btn {
@@ -844,7 +1012,28 @@
             transition: transform 0.78s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.35s ease;
             will-change: transform;
         }
+        @keyframes btsPendulumSwingA {
+            0%   { transform: rotate(var(--pin-rot, 0deg)); }
+            22%  { transform: rotate(calc(var(--pin-rot, 0deg) + 11deg)); }
+            52%  { transform: rotate(calc(var(--pin-rot, 0deg) - 6.5deg)); }
+            78%  { transform: rotate(calc(var(--pin-rot, 0deg) + 2.5deg)); }
+            100% { transform: rotate(var(--pin-rot, 0deg)); }
+        }
+        @keyframes btsPendulumSwingB {
+            0%   { transform: rotate(var(--pin-rot, 0deg)); }
+            22%  { transform: rotate(calc(var(--pin-rot, 0deg) - 11deg)); }
+            52%  { transform: rotate(calc(var(--pin-rot, 0deg) + 6.5deg)); }
+            78%  { transform: rotate(calc(var(--pin-rot, 0deg) - 2.5deg)); }
+            100% { transform: rotate(var(--pin-rot, 0deg)); }
+        }
+        .bts-pin-card.is-scroll-sway-a:not(:hover):not(.is-pushed) .bts-pin-paper {
+            animation: btsPendulumSwingA var(--sway-dur, 1.3s) ease-in-out var(--sway-delay, 0s) 1 both;
+        }
+        .bts-pin-card.is-scroll-sway-b:not(:hover):not(.is-pushed) .bts-pin-paper {
+            animation: btsPendulumSwingB var(--sway-dur, 1.3s) ease-in-out var(--sway-delay, 0s) 1 both;
+        }
         .bts-pin-card.is-pushed .bts-pin-paper {
+            animation: none;
             transition: transform 0.44s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
         }
         @media (min-width: 768px) {
@@ -891,6 +1080,7 @@
                 z-index: 40;
             }
             .bts-pin-card:hover .bts-pin-paper {
+                animation: none;
                 transform: rotate(0deg) scale(1.09);
                 transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s ease;
                 box-shadow: 0 24px 46px -8px rgba(0, 0, 0, 0.92), 0 8px 18px rgba(0, 0, 0, 0.6);
@@ -1101,7 +1291,7 @@
             </div>
             <!-- Player -->
             <div id="game-player" class="absolute top-[22%] left-1/2 w-[480px] max-w-none h-auto z-20 will-change-transform pointer-events-none" style="transform: translateX(-50%);">
-                <img id="game-player-img" src="https://emjwdjdzbatvzljsouav.supabase.co/storage/v1/object/public/web%20asset/game%20asset/orang%20jatuh.gif" class="w-full h-auto object-contain" onerror="const paths=['./orang jatuh.gif','assets/orang jatuh.gif','orang.png','assets/orang.png','orang.gif'];let i=this.dataset.retryIdx?parseInt(this.dataset.retryIdx):0;if(i<paths.length){this.dataset.retryIdx=i+1;this.src=paths[i];}else{this.onerror=null;this.src='https://placehold.co/480x280/000AC2/FFFFFF?text=SIMBION+CAMERAMAN';}">
+                <img id="game-player-img" src="https://simbionfilm.github.io/assets/game%20asset/orang%20jatuh.gif" class="w-full h-auto object-contain" onerror="const paths=['./orang jatuh.gif','assets/orang jatuh.gif','orang.png','assets/orang.png','orang.gif'];let i=this.dataset.retryIdx?parseInt(this.dataset.retryIdx):0;if(i<paths.length){this.dataset.retryIdx=i+1;this.src=paths[i];}else{this.onerror=null;this.src='https://placehold.co/480x280/000AC2/FFFFFF?text=SIMBION+CAMERAMAN';}">
             </div>
             <!-- Scoreboard Glass Floating Panel -->
             <div id="scoreboard-panel" class="absolute top-6 right-6 w-64 md:w-72 bg-black/40 backdrop-blur-xl border border-white/20 rounded-2xl flex-col z-50 p-4 hidden md:flex shadow-2xl pointer-events-auto transition-opacity duration-500 ease-in-out" style="cursor: auto; max-height: 80vh;">
@@ -1120,7 +1310,7 @@
     <div id="fake-loader" class="fixed inset-0 z-[9999] bg-simbionBlue flex flex-col items-center justify-center overflow-hidden">
         <div class="relative z-10 flex flex-col items-center justify-center w-full h-full text-center">
             <div id="loader-img-wrap" class="w-[65vw] md:w-[46vw] max-w-3xl h-auto will-change-transform flex flex-col items-center justify-center pointer-events-none relative">
-                <img src="https://emjwdjdzbatvzljsouav.supabase.co/storage/v1/object/public/web%20asset/web%20asset/ORANGSHOOTINGALPHACREDIT-ezgif.com-video-to-gif-converter.gif" alt="Loading Cameraman" class="w-full h-auto object-contain pointer-events-none" onerror="this.onerror=null; this.src='https://placehold.co/600x400/000AC2/FFFFFF?text=SIMBION+FILM';">
+                <img src="https://simbionfilm.github.io/assets/web%20asset/ORANGSHOOTINGALPHACREDIT-ezgif.com-video-to-gif-converter.gif" alt="Loading Cameraman" class="w-full h-auto object-contain pointer-events-none" onerror="this.onerror=null; this.src='https://placehold.co/600x400/000AC2/FFFFFF?text=SIMBION+FILM';">
                 
                 <div id="loader-text-wrap" class="absolute bottom-6 sm:bottom-10 md:bottom-14 lg:bottom-16 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1 pointer-events-none whitespace-nowrap z-20">
                     <span id="loader-text" class="text-xs sm:text-sm md:text-base font-mono font-bold tracking-[0.3em] uppercase text-lightText/95">CAMERA ROLL</span>
@@ -1147,7 +1337,7 @@
     <aside id="left-scroll-indicator" class="hidden sm:flex fixed left-6 bottom-12 md:bottom-16 z-[120] flex-col items-center justify-end pointer-events-none select-none" aria-label="Scroll Down Indicator">
         <div id="scroll-indicator-motion" class="flex flex-col items-center pointer-events-none">
             <div class="relative w-[48px] sm:w-[52px] md:w-[58px] lg:w-[64px] aspect-[196/216] overflow-hidden pointer-events-none">
-                <img src="https://emjwdjdzbatvzljsouav.supabase.co/storage/v1/object/public/web%20asset/game%20asset/orang%20jatuh.gif"
+                <img src="https://simbionfilm.github.io/assets/game%20asset/orang%20jatuh.gif"
                      alt="Scroll Indicator"
                      class="falling-cameraman-blue rotate-[-6deg] absolute top-[-30.09%] left-[-147.96%] w-[408.16%] max-w-none h-auto pointer-events-none"
                      onerror="const paths=['./orang jatuh.gif','orang jatuh.gif','assets/orang jatuh.gif'];let i=this.dataset.retryIdx?parseInt(this.dataset.retryIdx):0;if(i<paths.length){this.dataset.retryIdx=i+1;this.src=paths[i];}else{this.onerror=null;this.src='https://placehold.co/120x120/000AC2/FFFFFF?text=SCROLL';}">
@@ -1160,14 +1350,35 @@
         </div>
     </aside>
 
-    <!-- Bottom-left Back to the First Scene: torn Simbion blue tape (lifts in sync with ANYTHING ON YOUR MIND on #contact) -->
-    <button id="back-to-scene-btn" type="button" class="fixed left-6 bottom-12 md:bottom-16 z-[120] flex items-center cursor-pointer interactive-el select-none" aria-label="Back to the first scene">
-        <span class="back-tape-strip px-4 sm:px-5 py-2 sm:py-2.5">
-            <span class="hidden sm:inline-block font-bold uppercase text-[8px] md:text-[9px] tracking-[0.14em] leading-none text-lightText whitespace-nowrap">BACK TO THE FIRST SCENE</span>
-            <span class="sm:hidden flex items-center justify-center" aria-hidden="true">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4">
-                    <path d="M12 20V5M12 5L6 11M12 5L18 11" stroke="#EDEDED" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Left-side Back to the First Scene: crisp white Reenie Beanie handwriting & upward arrow without paper tape -->
+    <button id="back-to-scene-btn" type="button" class="flex items-center cursor-pointer interactive-el select-none" aria-label="Back to the first scene">
+        <span class="tape-stick-wrap">
+            <span class="back-tape-strip">
+                <svg class="tape-label-svg" viewBox="0 0 200 54.5" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <defs>
+                        <path id="tape-fold-path" d="M 10 31.0 C 30 32.2, 52 33.9, 69 33.0 C 75 32.4, 77 30.7, 84 30.4 C 95 29.8, 108 30.1, 120 31.5 C 132 32.8, 141 33.4, 154 31.0 C 162 29.8, 167 29.5, 172 29.5" />
+                    </defs>
+                    <g>
+                        <g class="tape-handwrite-text">
+                            <text class="tape-label-text" text-anchor="middle">
+                                <textPath href="#tape-fold-path" startOffset="46%">Back to the first scene</textPath>
+                            </text>
+                        </g>
+                        <g class="tape-pen-underline">
+                            <path pathLength="100" d="M 24 35.2 C 46 36.8, 63 37.2, 76 35.4 C 92 33.8, 114 34.6, 132 36.2 C 139 36.7, 144 36.2, 148 35.4" stroke="#FFFFFF" stroke-width="1.15" stroke-linecap="round" fill="none" />
+                        </g>
+                        <g transform="translate(157, 20.5) rotate(5)">
+                            <g class="tape-pen-arrow">
+                                <path pathLength="100" d="M5.6 11.4C5.8 8.3 5.4 4.8 5.6 1.5M5.6 1.5C4.4 2.9 3.0 4.0 1.9 4.8M5.6 1.5C6.9 2.8 8.1 3.8 9.2 4.6" stroke="#EDEDED" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+                            </g>
+                        </g>
+                    </g>
                 </svg>
+                <span class="tape-label sm:hidden flex items-center justify-center" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 tape-mobile-arrow">
+                        <path pathLength="100" d="M12 20V5M12 5L6 11M12 5L18 11" stroke="#EDEDED" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </span>
             </span>
         </span>
     </button>
@@ -1227,14 +1438,14 @@
     <!-- Hero Section -->
     <section id="hero" class="relative w-full h-[100dvh] min-h-[600px] flex flex-col justify-center items-center px-6 md:px-12 bg-darkBg z-10 overflow-hidden">
         <div class="absolute inset-0 flex items-center justify-center parallax-hero z-10 pointer-events-none opacity-100 mix-blend-normal">
-            <img id="hero-main-gif" src="https://emjwdjdzbatvzljsouav.supabase.co/storage/v1/object/public/web%20asset/web%20asset/ORANGSHOOTINGALPHACREDIT-ezgif.com-video-to-gif-converter.gif" alt="Filmmaking GIF" class="w-[65vw] md:w-[46vw] max-w-3xl h-auto object-contain will-change-transform" onerror="this.onerror=null; this.src='https://placehold.co/650x450/0a0a0a/dedede?text=SIMBION+FILM';">
+            <img id="hero-main-gif" src="https://simbionfilm.github.io/assets/web%20asset/ORANGSHOOTINGALPHACREDIT-ezgif.com-video-to-gif-converter.gif" alt="Filmmaking GIF" class="w-[65vw] md:w-[46vw] max-w-3xl h-auto object-contain will-change-transform" onerror="this.onerror=null; this.src='https://placehold.co/650x450/0a0a0a/dedede?text=SIMBION+FILM';">
         </div>
     </section>
     <!-- Full-Screen Looping Video Section (replaces old About position) -->
     <section id="hero-video" class="relative w-full h-[100dvh] bg-darkBg flex items-center justify-center z-20 overflow-hidden">
         <video
             id="hero-loop-video"
-            src="https://emjwdjdzbatvzljsouav.supabase.co/storage/v1/object/public/web%20asset/video/HERO.webm"
+            src="https://simbionfilm.github.io/assets/video/HERO.webm"
             class="w-full max-w-full max-h-[100dvh] aspect-video object-contain pointer-events-none select-none will-change-transform transform-gpu"
             muted
             playsinline
@@ -1247,7 +1458,7 @@
             <div class="w-[234px] sm:w-[273px] md:w-[306px] lg:w-[338px] aspect-[1080/200] overflow-hidden flex items-center justify-center shrink-0 mb-5 sm:mb-6 md:mb-7 pointer-events-none select-none">
                 <video
                     id="about-motion-title"
-                    src="https://emjwdjdzbatvzljsouav.supabase.co/storage/v1/object/public/web%20asset/video/simbion.webm"
+                    src="https://simbionfilm.github.io/assets/video/simbion.webm"
                     class="w-full aspect-square shrink-0 object-contain pointer-events-none select-none will-change-transform transform-gpu"
                     autoplay
                     loop
@@ -1299,7 +1510,7 @@
                     <div class="relative w-full aspect-[844/546] overflow-hidden">
                         <video
                             id="soul-motion-title"
-                            src="https://emjwdjdzbatvzljsouav.supabase.co/storage/v1/object/public/web%20asset/video/handwriting_motion_cepat_transparan.webm"
+                            src="https://simbionfilm.github.io/assets/video/handwriting_motion_cepat_transparan.webm"
                             class="absolute top-[-19.05%] left-[-29.62%] w-[159.24%] max-w-none h-auto pointer-events-none select-none will-change-transform transform-gpu"
                             autoplay
                             loop
@@ -1342,15 +1553,28 @@
             <div id="bts-lightbox-counter" class="text-[11px] tracking-[0.25em] uppercase text-lightText/70 select-none">01 / 24</div>
         </div>
     </div>
-    <!-- Statement Section with its own 3D Canvas (Layout & Typography matching theartofcinema.xyz) -->
-    <section id="statement" data-id="project-fit" class="relative w-full min-h-[100dvh] py-16 sm:py-20 md:py-24 bg-darkBg text-lightText flex flex-col justify-center items-start px-6 sm:px-12 md:px-16 lg:px-20 z-[48] overflow-hidden">
-        <div class="relative w-full md:w-[50vw] lg:w-[46vw] max-w-[640px] my-auto flex flex-col z-20">
-            <p id="statement-desc-text" data-alias="fit-desc-text" class="statement-paragraph interactive-el uppercase text-[15px] sm:text-[17px] md:text-[20px] lg:text-[22px] xl:text-[25px] font-bold tracking-tight text-lightText opacity-90 leading-relaxed md:leading-[1.36] cursor-default relative">
-                EVERY PROJECT DESERVES ITS OWN FIT. WE TAILOR EACH ONE FROM SCRATCH, CAREFULLY STITCHING EVERY FRAME TOGETHER WITH PASSION, PURPOSE, AND DEDICATION. WE BELIEVE GREAT WORK COMES FROM BRINGING TOGETHER THE RIGHT PEOPLE, IDEAS, AND PERSPECTIVES THAT ALIGN WITH THE VISION. EVERY DETAIL MATTERS, EVERY FRAME HAS A PURPOSE, AND EVERY PROJECT DESERVES THE CARE TO MAKE IT FEEL TRULY ITS OWN.
-            </p>
+    <!-- Statement Section -->
+    <section id="statement" data-id="project-fit" class="relative w-full min-h-0 pt-8 pb-4 sm:pt-10 sm:pb-6 md:pt-10 md:pb-6 lg:pt-12 lg:pb-8 mb-0 bg-transparent text-lightText flex flex-col justify-between gap-0 px-6 sm:px-12 md:px-16 lg:px-20 z-[62] pointer-events-none overflow-hidden">
+        <div id="statement-para-wrap" class="relative w-full md:w-[44%] lg:w-[42%] max-w-[620px] flex items-start justify-center md:justify-start md:ml-14 lg:ml-24 xl:ml-28 z-20">
+            <img
+                src="https://simbionfilm.github.io/assets/web%20asset/paragraf%20white.png?v=2"
+                alt="Every project deserves its own fit. We tailor each one from scratch, carefully stitching every frame together with passion, purpose, and dedication. We believe great work comes from bringing together the right people, ideas, and perspectives that align with the vision. Every detail matters, every frame has a purpose, and every project deserves the care to make it feel truly its own."
+                class="w-full h-auto object-contain -rotate-[2.5deg] select-none pointer-events-none"
+                loading="eager"
+                decoding="async"
+            />
         </div>
-        <!-- 3D Canvas 3 in Statement -->
-        <canvas id="statement-3d-canvas" class="absolute inset-0 w-full h-full pointer-events-none z-10"></canvas>
+        <div id="statement-video-wrap" class="relative w-full md:w-auto flex items-end justify-center md:justify-end md:self-end -mt-6 sm:-mt-8 md:-mt-52 lg:-mt-64 xl:-mt-72 md:mr-10 lg:mr-20 xl:mr-24 z-10 pointer-events-none">
+            <video
+                src="https://simbionfilm.github.io/assets/video/orangshooting_vintage_transparan.webm?v=4"
+                autoplay
+                loop
+                muted
+                playsinline
+                preload="metadata"
+                class="w-full max-w-[260px] sm:max-w-[310px] md:max-w-[380px] lg:max-w-[430px] h-auto object-contain select-none pointer-events-none"
+            ></video>
+        </div>
     </section>
     <!-- Contact Section -->
     <section id="contact" class="relative w-full h-[100dvh] bg-darkBg flex flex-col justify-between px-6 py-16 z-[60] overflow-hidden">
@@ -1369,7 +1593,7 @@
         </div>
     </section>
     <div id="root"></div>
-    <script type="module" src="./src/simbionApp.js?v=5.96"></script>
+    <script type="module" src="./src/simbionApp.js?v=6.20"></script>
     <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

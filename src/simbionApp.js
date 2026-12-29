@@ -1663,12 +1663,22 @@ function startSimbionApp() {
         const backBtn = document.getElementById('back-to-scene-btn');
         if (backBtn) {
             backBtn.addEventListener('click', () => {
+                if (backBtn.dataset.peeling === '1') return;
+                backBtn.dataset.peeling = '1';
                 setSiteMenuOpen(false);
-                if (typeof window.lenis !== 'undefined' && window.lenis) {
-                    window.lenis.scrollTo(0, { duration: 1.6, easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)) });
-                } else {
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                if (typeof window.triggerBackScriptExit === 'function') {
+                    window.triggerBackScriptExit();
                 }
+                setTimeout(() => {
+                    if (typeof window.lenis !== 'undefined' && window.lenis) {
+                        window.lenis.scrollTo(0, { duration: 1.6, easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)) });
+                    } else {
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }
+                    setTimeout(() => {
+                        delete backBtn.dataset.peeling;
+                    }, 220);
+                }, 240);
             });
         }
 
@@ -1899,12 +1909,69 @@ function startSimbionApp() {
         const vh = window.innerHeight || document.documentElement.clientHeight || 1;
         return rect.top <= vh * 0.15 && rect.bottom >= vh * 0.85;
     }
+    function isContactFullyVisible() {
+        if (!contactSec) return false;
+        const rect = contactSec.getBoundingClientRect();
+        const vh = window.innerHeight || document.documentElement.clientHeight || 1;
+        const tol = Math.min(20, Math.max(8, vh * 0.025));
+        return rect.top <= tol && rect.bottom >= vh - tol;
+    }
     if (contactSec) {
         const contactObserver = new IntersectionObserver(() => {
             isContactVisibleForBalloon = checkIsContactReached();
             updateChatBalloonState();
-        }, { threshold: [0, 0.25, 0.5, 0.85, 0.95] });
+            syncBackToSceneScript(isContactFullyVisible());
+        }, { threshold: [0, 0.25, 0.5, 0.85, 0.95, 1] });
         contactObserver.observe(contactSec);
+    }
+
+    let backBtnRevealTimer = null;
+    let backBtnExitTimer = null;
+
+    function triggerBackScriptExit() {
+        const backBtnEl = document.getElementById('back-to-scene-btn');
+        if (!backBtnEl) return;
+        if (backBtnRevealTimer) {
+            clearTimeout(backBtnRevealTimer);
+            backBtnRevealTimer = null;
+        }
+        if (!backBtnEl.classList.contains('is-visible') || backBtnEl.classList.contains('is-exiting')) {
+            return;
+        }
+        backBtnEl.classList.remove('is-visible');
+        backBtnEl.classList.add('is-exiting');
+        if (backBtnExitTimer) {
+            clearTimeout(backBtnExitTimer);
+        }
+        backBtnExitTimer = setTimeout(() => {
+            backBtnExitTimer = null;
+            backBtnEl.classList.remove('is-exiting');
+            delete backBtnEl.dataset.peeling;
+        }, 300);
+    }
+    window.triggerBackScriptExit = triggerBackScriptExit;
+
+    function syncBackToSceneScript(shouldShow) {
+        const backBtnEl = document.getElementById('back-to-scene-btn');
+        if (!backBtnEl) return;
+        backBtnEl.style.bottom = '';
+        if (shouldShow) {
+            if (backBtnExitTimer) {
+                clearTimeout(backBtnExitTimer);
+                backBtnExitTimer = null;
+                backBtnEl.classList.remove('is-exiting');
+            }
+            if (backBtnEl.classList.contains('is-visible') || backBtnRevealTimer) return;
+            backBtnRevealTimer = setTimeout(() => {
+                backBtnRevealTimer = null;
+                if (isContactFullyVisible()) {
+                    backBtnEl.classList.remove('is-exiting');
+                    backBtnEl.classList.add('is-visible');
+                }
+            }, 80);
+        } else {
+            triggerBackScriptExit();
+        }
     }
 
     function updateChatBalloonState() {
@@ -1921,7 +1988,6 @@ function startSimbionApp() {
         }
 
         const isMobile = window.innerWidth < 768;
-        const backBtnEl = document.getElementById('back-to-scene-btn');
 
         if (isMobile) {
             if (isContactVisibleForBalloon) {
@@ -1939,10 +2005,6 @@ function startSimbionApp() {
                     tail.style.right = 'auto';
                     tail.style.transform = 'translateX(-50%) rotate(45deg)';
                 }
-                if (backBtnEl) {
-                    backBtnEl.classList.add('is-visible');
-                    backBtnEl.style.bottom = '26%';
-                }
             } else {
                 cb.classList.add('opacity-0', 'pointer-events-none', 'scale-90', 'translate-y-4');
                 cb.classList.remove('opacity-100', 'pointer-events-auto', 'scale-100', 'translate-y-0');
@@ -1954,10 +2016,6 @@ function startSimbionApp() {
                     tail.style.left = '';
                     tail.style.right = '';
                     tail.style.transform = '';
-                }
-                if (backBtnEl) {
-                    backBtnEl.classList.remove('is-visible');
-                    backBtnEl.style.bottom = '';
                 }
             }
         } else {
@@ -1976,16 +2034,8 @@ function startSimbionApp() {
 
             if (isContactVisibleForBalloon) {
                 cb.style.bottom = '50%';
-                if (backBtnEl) {
-                    backBtnEl.classList.add('is-visible');
-                    backBtnEl.style.bottom = '50%';
-                }
             } else {
                 cb.style.bottom = '';
-                if (backBtnEl) {
-                    backBtnEl.classList.remove('is-visible');
-                    backBtnEl.style.bottom = '';
-                }
             }
         }
     }
@@ -2922,14 +2972,12 @@ function startSimbionApp() {
     const SCROLL_IDLE_DELAY_MS = 1000;
     let scrollIdleTimer = null;
 
-    function isNearContactBottom(progress) {
-        if (typeof progress === 'number' && progress >= 0.95) return true;
-        if (contactSectionForIndicator) {
-            const rect = contactSectionForIndicator.getBoundingClientRect();
-            const vh = window.innerHeight || document.documentElement.clientHeight || 1;
-            if (rect.top <= vh * 0.65) return true;
-        }
-        return false;
+    function isNearContactBottom() {
+        if (!contactSectionForIndicator) return false;
+        const rect = contactSectionForIndicator.getBoundingClientRect();
+        const vh = window.innerHeight || document.documentElement.clientHeight || 1;
+        const tol = Math.max(24, vh * 0.08);
+        return rect.top <= tol && rect.bottom >= vh - tol;
     }
 
     function scheduleScrollIndicatorIdle(progress, delayMs = SCROLL_IDLE_DELAY_MS) {
@@ -2954,22 +3002,25 @@ function startSimbionApp() {
     }
 
     function updateScrollIndicator(progress) {
-        if (!scrollIndicatorEl) return;
         const p = Math.max(0, Math.min(1, typeof progress === 'number' ? progress : getPageScrollProgress()));
         const hideAtBottom = isNearContactBottom(p);
-        scrollIndicatorEl.classList.toggle('is-hidden-bottom', hideAtBottom);
-        if (hideAtBottom) {
-            scrollIndicatorEl.classList.remove('is-idle');
-            clearTimeout(scrollIdleTimer);
+        if (scrollIndicatorEl) {
+            scrollIndicatorEl.classList.toggle('is-hidden-bottom', hideAtBottom);
+            if (hideAtBottom) {
+                scrollIndicatorEl.classList.remove('is-idle');
+                clearTimeout(scrollIdleTimer);
+            }
         }
+        syncBackToSceneScript(isContactFullyVisible());
     }
 
     function handleIndicatorScrollActivity(progress) {
-        if (!scrollIndicatorEl) return;
         const p = Math.max(0, Math.min(1, typeof progress === 'number' ? progress : getPageScrollProgress()));
-        scrollIndicatorEl.classList.remove('is-idle');
+        if (scrollIndicatorEl) {
+            scrollIndicatorEl.classList.remove('is-idle');
+        }
         updateScrollIndicator(p);
-        if (!isNearContactBottom(p)) {
+        if (scrollIndicatorEl && !isNearContactBottom(p)) {
             scheduleScrollIndicatorIdle(p);
         }
     }
@@ -2984,9 +3035,15 @@ function startSimbionApp() {
         handleIndicatorScrollActivity(p);
         updateHeaderSceneState(curScroll);
         updateChatBalloonState();
+        if (typeof window.__updateBtsScrollSway === 'function') {
+            window.__updateBtsScrollSway();
+        }
     });
 
     window.addEventListener('scroll', () => {
+        if (typeof window.__updateBtsScrollSway === 'function') {
+            window.__updateBtsScrollSway();
+        }
         if (!isSiteMenuOpen || performance.now() < ignoreMenuScrollCloseUntil) return;
         const curScroll = window.pageYOffset || document.documentElement.scrollTop || 0;
         if (Math.abs(curScroll - menuOpenedScrollY) > 10) {
@@ -3060,7 +3117,7 @@ function startSimbionApp() {
                 const n = idx + 1;
                 return {
                     index: n,
-                    primary: `https://emjwdjdzbatvzljsouav.supabase.co/storage/v1/object/public/web%20asset/bts/${n}.webp`,
+                    primary: `https://simbionfilm.github.io/assets/bts/${n}.webp`,
                     fallback: `${n}.webp`
                 };
             });
@@ -3224,6 +3281,11 @@ function startSimbionApp() {
                     card.style.setProperty('--pin-z', `${pinZ}`);
                     card.style.setProperty('--tape-x', `${tapeX}px`);
                     card.style.setProperty('--swing-deg', '0deg');
+                    const swayDur = (1.20 + seededVal(photo.index, 14) * 0.18).toFixed(2);
+                    const swayDelay = Math.round(seededVal(photo.index, 15) * 60);
+                    card.style.setProperty('--sway-dur', `${swayDur}s`);
+                    card.style.setProperty('--sway-delay', `${swayDelay}ms`);
+                    card.dataset.swayClass = seededVal(photo.index, 13) > 0.5 ? 'is-scroll-sway-a' : 'is-scroll-sway-b';
 
                     const tape = document.createElement('span');
                     tape.className = 'bts-blue-tape';
@@ -3262,6 +3324,51 @@ function startSimbionApp() {
                 btsPinWall.appendChild(rowEl);
             });
             scheduleBtsScrollRefresh();
+
+            // Scroll-triggered pendulum oscillation: swings strictly once per scroll gesture, never chains twice
+            const theSoulSection = document.getElementById('the-soul');
+            let isBtsSwayActive = false;
+            let hasTriggeredCurrentScroll = false;
+            let btsSwayClearTimer = null;
+            let btsScrollIdleTimer = null;
+
+            const isTheSoulInView = () => {
+                if (!theSoulSection) return true;
+                const rect = theSoulSection.getBoundingClientRect();
+                const vh = window.innerHeight || document.documentElement.clientHeight || 1;
+                return rect.bottom > -80 && rect.top < vh + 80;
+            };
+
+            const startBtsPendulumBurst = () => {
+                if (!pinCards.length || isBtsSwayActive) return;
+                isBtsSwayActive = true;
+                for (let i = 0; i < pinCards.length; i++) {
+                    pinCards[i].classList.remove('is-scroll-sway-a', 'is-scroll-sway-b');
+                }
+                void btsPinWall.offsetWidth;
+                for (let i = 0; i < pinCards.length; i++) {
+                    const c = pinCards[i];
+                    c.classList.add(c.dataset.swayClass || 'is-scroll-sway-a');
+                }
+                clearTimeout(btsSwayClearTimer);
+                btsSwayClearTimer = setTimeout(() => {
+                    for (let i = 0; i < pinCards.length; i++) {
+                        pinCards[i].classList.remove('is-scroll-sway-a', 'is-scroll-sway-b');
+                    }
+                    isBtsSwayActive = false;
+                }, 1460);
+            };
+
+            window.__updateBtsScrollSway = () => {
+                if (!pinCards.length || !isTheSoulInView()) return;
+                clearTimeout(btsScrollIdleTimer);
+                btsScrollIdleTimer = setTimeout(() => {
+                    hasTriggeredCurrentScroll = false;
+                }, 220);
+                if (isBtsSwayActive || hasTriggeredCurrentScroll) return;
+                hasTriggeredCurrentScroll = true;
+                startBtsPendulumBurst();
+            };
 
             // Desktop hover pendulum physics: tape stays anchored, neighboring photos swing around their top hinge
             const resetPendulumSwing = () => {
@@ -3635,11 +3742,6 @@ function startSimbionApp() {
             }, { passive: true });
         }
 
-        const statementSection = document.querySelector('#statement') || document.querySelector('#project-fit');
-        if (statementSection) {
-            gsap.set(statementSection, { opacity: 1, yPercent: 0 });
-        }
-
         const selectedWorkSection = document.getElementById("selected-work");
         if (selectedWorkSection && window.ScrollTrigger) {
             const getWaveScrollDistance = () => {
@@ -3691,6 +3793,90 @@ function startSimbionApp() {
             }
         });
 
+        const statementSection = document.querySelector('#statement') || document.querySelector('#project-fit');
+        if (statementSection) {
+            gsap.set(statementSection, { opacity: 1, yPercent: 0 });
+            const stmtParaWrap = document.getElementById('statement-para-wrap');
+            const stmtVideoWrap = document.getElementById('statement-video-wrap');
+            if ((stmtParaWrap || stmtVideoWrap) && !statementSection.dataset.entranceInit) {
+                statementSection.dataset.entranceInit = '1';
+                const scrubAmt = isTouchDevice ? 0.25 : 0.45;
+                const getCenterPull = (el, factorX, factorY) => {
+                    const secW = statementSection.clientWidth || window.innerWidth || 1;
+                    const secH = statementSection.clientHeight || 1;
+                    const elCx = el.offsetLeft + el.offsetWidth * 0.5;
+                    const elCy = el.offsetTop + el.offsetHeight * 0.5;
+                    return {
+                        x: (secW * 0.5 - elCx) * factorX,
+                        y: (secH * 0.5 - elCy) * factorY
+                    };
+                };
+                if (window.ScrollTrigger) {
+                    if (stmtParaWrap) {
+                        gsap.fromTo(stmtParaWrap,
+                            {
+                                scale: 0.35,
+                                rotation: -16,
+                                x: () => getCenterPull(stmtParaWrap, 0.64, 0.52).x,
+                                y: () => getCenterPull(stmtParaWrap, 0.64, 0.52).y,
+                                transformOrigin: 'center center'
+                            },
+                            {
+                                scale: 1,
+                                rotation: 0,
+                                x: 0,
+                                y: 0,
+                                ease: 'none',
+                                force3D: true,
+                                scrollTrigger: {
+                                    trigger: statementSection,
+                                    start: 'top 96%',
+                                    end: 'center center',
+                                    scrub: scrubAmt,
+                                    refreshPriority: -1,
+                                    invalidateOnRefresh: true
+                                }
+                            }
+                        );
+                    }
+                    if (stmtVideoWrap) {
+                        gsap.fromTo(stmtVideoWrap,
+                            {
+                                scale: 0.30,
+                                rotation: 18,
+                                x: () => getCenterPull(stmtVideoWrap, 0.64, 0.52).x,
+                                y: () => getCenterPull(stmtVideoWrap, 0.64, 0.52).y,
+                                transformOrigin: 'center center'
+                            },
+                            {
+                                scale: 1,
+                                rotation: 0,
+                                x: 0,
+                                y: 0,
+                                ease: 'none',
+                                force3D: true,
+                                scrollTrigger: {
+                                    trigger: statementSection,
+                                    start: 'top 96%',
+                                    end: 'center center',
+                                    scrub: scrubAmt,
+                                    refreshPriority: -1,
+                                    invalidateOnRefresh: true
+                                }
+                            }
+                        );
+                    }
+                    const stmtImg = stmtParaWrap ? stmtParaWrap.querySelector('img') : null;
+                    if (stmtImg && !stmtImg.complete) {
+                        stmtImg.addEventListener('load', () => {
+                            ScrollTrigger.sort();
+                            ScrollTrigger.refresh();
+                        }, { once: true });
+                    }
+                }
+            }
+        }
+
         // Scroll-scrubbed zoom-in for READY TO ROLL? (section flows naturally below #statement)
         const contactTitleZoom = document.getElementById('contact-title-zoom');
         if (contactTitleZoom) {
@@ -3706,6 +3892,7 @@ function startSimbionApp() {
                         start: "top 95%",
                         end: "top 8%",
                         scrub: isTouchDevice ? 0.2 : 0.55,
+                        refreshPriority: -2,
                         invalidateOnRefresh: true
                     }
                 }
@@ -3729,7 +3916,10 @@ function startSimbionApp() {
     }
     
     initParagraphAnimations();
-    if (window.ScrollTrigger) ScrollTrigger.refresh();
+    if (window.ScrollTrigger) {
+        ScrollTrigger.sort();
+        ScrollTrigger.refresh();
+    }
                             if (window.lenis) window.lenis.start();
 
     if (document.fonts && document.fonts.ready) {
